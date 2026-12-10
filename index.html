@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f7f9" />
+  <meta name="description" content="A calm, simple task manager for everyday work and recurring routines." />
+  <title>Daymark — Your tasks, in rhythm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Daymark home">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span>daymark</span>
+      </a>
+      <button class="workspace-switch">
+        <span class="workspace-avatar">S</span>
+        <span class="workspace-copy"><strong>My workspace</strong><small>Personal space</small></span>
+        <span class="chevron">⌄</span>
+      </button>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span> Overview</button>
+        <button class="nav-item" data-view="all"><span class="nav-icon">☷</span> All tasks <span class="nav-count" id="allCount">0</span></button>
+        <button class="nav-item" data-view="today"><span class="nav-icon">◷</span> Today</button>
+        <button class="nav-item" data-view="upcoming"><span class="nav-icon">▤</span> Upcoming</button>
+        <button class="nav-item" data-view="recurring"><span class="nav-icon">↻</span> Recurring</button>
+        <button class="nav-item" data-view="completed"><span class="nav-icon">✓</span> Completed</button>
+      </nav>
+      <div class="nav-label category-heading">YOUR LISTS <button id="addCategory" title="Add a list">＋</button></div>
+      <div class="category-list" id="categoryList">
+        <button class="nav-item category-item" data-category="Personal"><span class="category-dot dot-lilac"></span> Personal</button>
+        <button class="nav-item category-item" data-category="Work"><span class="category-dot dot-blue"></span> Work</button>
+        <button class="nav-item category-item" data-category="Study"><span class="category-dot dot-amber"></span> Study</button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="storage-note"><span class="storage-icon">⌂</span><div><strong>Your data stays yours</strong><small>Saved on this device</small></div></div>
+        <button class="nav-item" id="settingsButton"><span class="nav-icon">⚙</span> Settings</button>
+        <div class="profile-row"><div class="profile-avatar">S</div><div><strong>My account</strong><small>Personal plan</small></div><span class="more">···</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbTitle">Overview</strong></div>
+        <div class="top-actions">
+          <div class="date-chip" id="dateChip"></div>
+          <button class="icon-button" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
+          <button class="avatar-small" title="Profile">S</button>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="welcome-row">
+          <div><p class="eyebrow" id="welcomeDate">YOUR DAY, AT A GLANCE</p><h1 id="pageTitle">A little progress goes a long way<span>.</span></h1><p class="subtitle" id="pageSubtitle">Keep your plans close and your day moving.</p></div>
+          <button class="primary-button" id="newTaskButton"><span>＋</span> New task</button>
+        </div>
+
+        <section class="stats-grid" aria-label="Task summary">
+          <article class="stat-card"><div class="stat-top"><span>Open tasks</span><span class="stat-icon icon-slate">☷</span></div><div class="stat-number" id="openStat">0</div><div class="stat-foot"><span class="stat-muted">Things still on your list</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Completed</span><span class="stat-icon icon-green">✓</span></div><div class="stat-number" id="doneStat">0</div><div class="stat-foot"><span class="stat-positive" id="doneFoot">Nice work</span><span class="stat-muted">so far</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Due today</span><span class="stat-icon icon-blue">◷</span></div><div class="stat-number" id="todayStat">0</div><div class="stat-foot"><span class="stat-muted">A good place to start</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Overdue</span><span class="stat-icon icon-rose">!</span></div><div class="stat-number" id="overdueStat">0</div><div class="stat-foot"><span class="stat-muted">Worth a quick look</span></div></article>
+        </section>
+
+        <section class="dashboard-grid">
+          <div class="task-panel panel">
+            <div class="panel-heading"><div><h2 id="listHeading">Your tasks</h2><p id="listDescription">The next things on your mind.</p></div><div class="list-tools"><button class="filter-button" id="filterButton">☷ <span>Filter</span></button><button class="sort-button" id="sortButton">Sort: Due date⌄</button></div></div>
+            <div class="filter-row hidden" id="filterRow">
+              <select id="priorityFilter" aria-label="Filter by priority"><option value="all">All priorities</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select>
+              <select id="statusFilter" aria-label="Filter by status"><option value="open">Open tasks</option><option value="all">All tasks</option></select>
+              <button class="clear-filter" id="clearFilter">Clear</button>
+            </div>
+            <div class="task-list" id="taskList"></div>
+            <div class="empty-state hidden" id="emptyState"><div class="empty-illustration"><span>✓</span></div><h3>Nothing on your list yet</h3><p>Add a task and give your day a little direction.</p><button class="text-button" id="emptyAdd">Create your first task <span>→</span></button></div>
+            <div class="panel-footer"><span id="taskFooter">Showing 0 tasks</span><button class="text-button" data-view="all">View all tasks <span>→</span></button></div>
+          </div>
+          <aside class="right-column">
+            <div class="focus-card">
+              <div class="focus-top"><span class="focus-label">A MOMENT TO FOCUS</span><span class="sun-mark">✳</span></div>
+              <h2>Make room for<br>what matters.</h2>
+              <p>Small steps, done regularly, add up to meaningful progress.</p>
+              <div class="focus-line"><span></span></div><div class="focus-bottom"><span>One thing at a time</span><span>✦</span></div>
+            </div>
+            <div class="panel routine-panel"><div class="panel-heading compact"><div><h2>Repeating routines</h2><p>Habits that keep coming back.</p></div><span class="routine-icon">↻</span></div><div id="routineList" class="routine-list"></div><button class="text-button routine-link" data-view="recurring">See recurring tasks <span>→</span></button></div>
+            <div class="quote-note"><span class="quote-mark">“</span><p>You don't have to do it all today. Just the next right thing.</p></div>
+          </aside>
+        </section>
+        <footer class="app-footer">Made for real life <span>·</span> A calmer way to keep track</footer>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="task-modal">
+      <div class="modal-header"><div><p class="eyebrow">MAKE A PLAN</p><h2 id="modalTitle">Create a task</h2></div><button class="close-button" id="closeModal" aria-label="Close">×</button></div>
+      <form id="taskForm">
+        <label class="field-label" for="taskTitle">Task name</label><input id="taskTitle" class="text-input" maxlength="100" placeholder="What needs doing?" required />
+        <label class="field-label" for="taskNotes">Notes <span>Optional</span></label><textarea id="taskNotes" class="text-input notes-input" maxlength="500" placeholder="Add a little detail..."></textarea>
+        <div class="form-two"><div><label class="field-label" for="taskDate">Due date</label><input id="taskDate" class="text-input" type="date" required /></div><div><label class="field-label" for="taskPriority">Priority</label><select id="taskPriority" class="text-input"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></div></div>
+        <div class="form-two"><div><label class="field-label" for="taskCategory">List</label><select id="taskCategory" class="text-input"><option>Personal</option><option>Work</option><option>Study</option></select></div><div><label class="field-label" for="taskRepeat">Repeat</label><select id="taskRepeat" class="text-input"><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option><option value="custom">Custom interval</option></select></div></div>
+        <div class="custom-repeat hidden" id="customRepeat"><label class="field-label" for="repeatEvery">Repeat every</label><div class="custom-repeat-row"><input id="repeatEvery" class="text-input" type="number" min="1" max="365" value="2"><select id="repeatUnit" class="text-input"><option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option></select></div></div>
+        <div class="modal-actions"><button type="button" class="secondary-button" id="cancelTask">Cancel</button><button type="submit" class="primary-button">Save task</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="task-modal settings-modal"><div class="modal-header"><div><p class="eyebrow">PREFERENCES</p><h2 id="settingsTitle">Settings</h2></div><button class="close-button" id="closeSettings" aria-label="Close">×</button></div><div class="setting-row"><div><strong>Keep your data on this device</strong><p>Your tasks are stored in this browser. They don't sync to other devices yet.</p></div><span class="local-badge">Local</span></div><div class="setting-row"><div><strong>Export your tasks</strong><p>Download a backup as a JSON file.</p></div><button class="secondary-button small-button" id="exportButton">Export</button></div><div class="setting-row"><div><strong>Import a backup</strong><p>Restore tasks from a Daymark JSON backup.</p></div><label class="secondary-button small-button file-label">Import<input type="file" id="importInput" accept="application/json"></label></div><div class="modal-actions"><button class="primary-button" id="doneSettings">Done</button></div></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

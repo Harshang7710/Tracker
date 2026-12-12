@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { MongoClient, ObjectId } = require("mongodb");
@@ -15,6 +16,9 @@ let users;
 let data;
 const required = ["MONGODB_URI", "JWT_SECRET"];
 for (const key of required) if (!process.env[key]) { console.error(`Missing environment variable: ${key}`); process.exit(1); }
+
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
+app.use("/api/auth", authLimiter);
 
 function tokenFor(user) {
   return jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, { expiresIn: "14d" });
@@ -61,7 +65,7 @@ app.get("/api/auth/me", auth, async (req, res) => {
 
 app.get("/api/data", auth, async (req, res) => {
   const saved = await data.findOne({ userId: new ObjectId(req.userId) });
-  res.json(saved ? { tasks: saved.tasks || [], categories: saved.categories || ["Personal", "Work", "Study"] } : { tasks: [], categories: ["Personal", "Work", "Study"] });
+  res.json(saved ? { exists: true, tasks: saved.tasks || [], categories: saved.categories || ["Personal", "Work", "Study"] } : { exists: false, tasks: [], categories: ["Personal", "Work", "Study"] });
 });
 
 app.put("/api/data", auth, async (req, res) => {

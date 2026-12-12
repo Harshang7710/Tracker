@@ -39,7 +39,7 @@
         <button class="nav-item category-item" data-category="Study"><span class="category-dot dot-amber"></span> Study</button>
       </div>
       <div class="sidebar-bottom">
-        <div class="storage-note"><span class="storage-icon">⌂</span><div><strong>Your data stays yours</strong><small>Saved on this device</small></div></div>
+        <div class="storage-note"><span class="storage-icon">⌂</span><div><strong>Your data stays yours</strong><small>Cloud sync across devices</small></div></div>
         <button class="nav-item" id="settingsButton"><span class="nav-icon">⚙</span> Settings</button>
         <div class="profile-row"><div class="profile-avatar">S</div><div><strong>My account</strong><small>Personal plan</small></div><span class="more">···</span></div>
       </div>
@@ -125,7 +125,7 @@
   </div>
 
   <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="task-modal settings-modal"><div class="modal-header"><div><p class="eyebrow">PREFERENCES</p><h2 id="settingsTitle">Settings</h2></div><button class="close-button" id="closeSettings" aria-label="Close">×</button></div><div class="setting-row"><div><strong>Keep your data on this device</strong><p>Sign in to sync your tasks securely across your devices. Local backups are still available.</p></div><span class="local-badge">Local</span></div><div class="setting-row"><div><strong>Export your tasks</strong><p>Download a backup as a JSON file.</p></div><button class="secondary-button small-button" id="exportButton">Export</button></div><div class="setting-row"><div><strong>Import a backup</strong><p>Restore tasks from a Daymark JSON backup.</p></div><label class="secondary-button small-button file-label">Import<input type="file" id="importInput" accept="application/json"></label></div><div class="modal-actions"><button class="primary-button" id="doneSettings">Done</button></div></div>
+    <div class="task-modal settings-modal"><div class="modal-header"><div><p class="eyebrow">PREFERENCES</p><h2 id="settingsTitle">Settings</h2></div><button class="close-button" id="closeSettings" aria-label="Close">×</button></div><div class="setting-row"><div><strong>Keep your data on this device</strong><p>Sign in to sync your tasks securely across your devices. Local backups are still available.</p></div><span class="local-badge" id="cloudStatus">Setup</span></div><div class="setting-row"><div><strong>Export your tasks</strong><p>Download a backup as a JSON file.</p></div><button class="secondary-button small-button" id="exportButton">Export</button></div><div class="setting-row"><div><strong>Import a backup</strong><p>Restore tasks from a Daymark JSON backup.</p></div><label class="secondary-button small-button file-label">Import<input type="file" id="importInput" accept="application/json"></label></div><div class="modal-actions"><button class="primary-button" id="doneSettings">Done</button></div></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="config.js"></script>

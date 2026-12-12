@@ -51,6 +51,7 @@
         <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbTitle">Overview</strong></div>
         <div class="top-actions">
           <div class="date-chip" id="dateChip"></div>
+          <button class="secondary-button small-button" id="accountButton" type="button">☁ Sign in</button>
           <button class="icon-button" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
           <button class="avatar-small" title="Profile">S</button>
         </div>
@@ -97,6 +98,18 @@
     </main>
   </div>
 
+  <div class="modal-backdrop" id="cloudAuth" role="dialog" aria-modal="true" aria-labelledby="cloudAuthTitle">
+    <div class="task-modal auth-modal">
+      <div class="modal-header"><div><p class="eyebrow">YOUR DAYMARK ACCOUNT</p><h2 id="cloudAuthTitle">Sync your tasks</h2></div><button class="close-button" id="authClose" aria-label="Close">×</button></div>
+      <p class="auth-intro">Sign in on your laptop and mobile to keep the same tasks in sync.</p>
+      <label class="field-label" for="authEmail">Email</label><input id="authEmail" class="text-input" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+      <label class="field-label" for="authPassword">Password</label><input id="authPassword" class="text-input" type="password" minlength="8" maxlength="72" autocomplete="current-password" placeholder="At least 8 characters">
+      <div class="auth-actions"><button class="secondary-button" id="loginButton" type="button">Sign in</button><button class="primary-button" id="registerButton" type="button">Create account</button></div>
+      <p id="cloudMessage" class="auth-message" role="status">Connecting…</p>
+      <p class="auth-footnote">Your tasks are private to your account. Use a unique password and don't share it.</p>
+    </div>
+  </div>
+
   <div class="modal-backdrop hidden" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="task-modal">
       <div class="modal-header"><div><p class="eyebrow">MAKE A PLAN</p><h2 id="modalTitle">Create a task</h2></div><button class="close-button" id="closeModal" aria-label="Close">×</button></div>
@@ -115,6 +128,8 @@
     <div class="task-modal settings-modal"><div class="modal-header"><div><p class="eyebrow">PREFERENCES</p><h2 id="settingsTitle">Settings</h2></div><button class="close-button" id="closeSettings" aria-label="Close">×</button></div><div class="setting-row"><div><strong>Keep your data on this device</strong><p>Your tasks are stored in this browser. They don't sync to other devices yet.</p></div><span class="local-badge">Local</span></div><div class="setting-row"><div><strong>Export your tasks</strong><p>Download a backup as a JSON file.</p></div><button class="secondary-button small-button" id="exportButton">Export</button></div><div class="setting-row"><div><strong>Import a backup</strong><p>Restore tasks from a Daymark JSON backup.</p></div><label class="secondary-button small-button file-label">Import<input type="file" id="importInput" accept="application/json"></label></div><div class="modal-actions"><button class="primary-button" id="doneSettings">Done</button></div></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="config.js"></script>
+  <script src="cloud.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

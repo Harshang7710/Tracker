@@ -58,16 +58,12 @@
       const remote = await api("/api/data");
       const localTasks = local("daymark.tasks.v1") || [];
       const localCategories = local("daymark.categories.v1") || ["Personal", "Work", "Study"];
-      const tasks = mergeById(remote.tasks || [], localTasks);
-      const categories = [...new Set([...(remote.categories || []), ...localCategories])];
+      const tasks = remote.exists ? (remote.tasks || []) : localTasks;
+      const categories = remote.exists ? (remote.categories || ["Personal", "Work", "Study"]) : localCategories;
       const changed = JSON.stringify(tasks) !== JSON.stringify(localTasks) || JSON.stringify(categories) !== JSON.stringify(localCategories);
       saveLocal(tasks, categories);
-      if (changed && !sessionStorage.getItem("daymark.hydrated")) {
-        sessionStorage.setItem("daymark.hydrated", "1");
-        location.reload();
-        return;
-      }
-      await syncNow();
+      if (!remote.exists) await syncNow();
+      if (changed) { location.reload(); return; }
       const status = $("cloudStatus");
       if (status) status.textContent = "Synced";
     } catch (error) {
@@ -79,7 +75,7 @@
   };
   const setAccount = email => {
     const label = $("accountButton");
-    if (label) label.textContent = email ? "☁ " + email : "☁ Sign in";
+    if (label) label.textContent = email ? "☁ Sign out" : "☁ Sign in";
   };
   const auth = async mode => {
     const email = $("authEmail").value.trim();
@@ -94,8 +90,13 @@
       const remote = await api("/api/data");
       const localTasks = local("daymark.tasks.v1") || [];
       const localCategories = local("daymark.categories.v1") || ["Personal", "Work", "Study"];
-      const tasks = mergeById(remote.tasks || [], localTasks);
-      const categories = [...new Set([...(remote.categories || []), ...localCategories])];
+      const previousEmail = localStorage.getItem("daymark.account.email");
+      const switchingAccount = previousEmail && previousEmail !== result.user.email;
+      const safeLocalTasks = switchingAccount ? [] : localTasks;
+      const safeLocalCategories = switchingAccount ? ["Personal", "Work", "Study"] : localCategories;
+      const tasks = remote.exists ? (remote.tasks || []) : safeLocalTasks;
+      const categories = remote.exists ? (remote.categories || ["Personal", "Work", "Study"]) : safeLocalCategories;
+      localStorage.setItem("daymark.account.email", result.user.email);
       saveLocal(tasks, categories);
       await syncNow();
       showAuth(false);
@@ -129,6 +130,7 @@
       setAccount("Account");
       showAuth(false);
       hydrate();
+      setInterval(hydrate, 30000);
     } else {
       setAccount("");
       showAuth(true);

@@ -7,7 +7,8 @@
   const $ = id => document.getElementById(id);
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
   const cacheKey = id => "daymark.account.cache." + (id || "guest");
-  const dirtyKey = id => "daymark.account.dirty." + id;\n  const migrationKey = id => "daymark.account.migrate." + id;
+  const dirtyKey = id => "daymark.account.dirty." + id;
+  const migrationKey = id => "daymark.account.migrate." + id;
   const baseKey = id => "daymark.account.base." + id;
   let client = null, user = null, timer = null, pollTimer = null, busy = false, paused = false, queued = false, lastUpdated = "", blocked = false;
   const message = value => { if ($("cloudMessage")) $("cloudMessage").textContent = value; };
@@ -67,14 +68,14 @@
       if (!remote) {
         busy = false;
         if (isDirty()) { await syncNow(); return; }
-        const data = localData();
         const guest = read(cacheKey("guest"));
-        if (guest && Array.isArray(guest.tasks) && guest.tasks.length && !localStorage.getItem(OWNER_KEY)) {
+        if (localStorage.getItem(migrationKey(target.id)) === "1" && guest && Array.isArray(guest.tasks) && guest.tasks.length) {
           if (!confirm("Upload " + guest.tasks.length + " device-only task(s) to " + (target.email || "this account") + "?")) {
             blocked = true; status("Sync paused"); message("Sign-in is active, but device-only tasks were not uploaded.");
             return;
           }
-          saveLocal(guest); setDirty(true);\n          localStorage.removeItem(migrationKey(target.id));
+          saveLocal(guest); setDirty(true);
+          localStorage.removeItem(migrationKey(target.id));
         }
         await syncNow(); return;
       }
@@ -99,7 +100,9 @@
     if (!sessionUser) return;
     const previous = localStorage.getItem(OWNER_KEY) || "";
     if (previous !== sessionUser.id) {
+      const priorData = localData();
       saveCache(previous || "guest");
+      if (!previous && Array.isArray(priorData.tasks) && priorData.tasks.length) localStorage.setItem(migrationKey(sessionUser.id), "1");
       const targetCache = read(cacheKey(sessionUser.id));
       saveLocal(targetCache || { tasks: [], categories: defaults });
       localStorage.setItem(OWNER_KEY, sessionUser.id);

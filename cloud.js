@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   const defaults = ["Personal", "Work", "Study"];
   const local = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
-  let client = null, user = null, timer = null, busy = false, paused = false, lastUpdated = "";
+  let client = null, user = null, timer = null, pollTimer = null, busy = false, paused = false, lastUpdated = "";
 
   const message = value => { if ($("cloudMessage")) $("cloudMessage").textContent = value; };
   const status = value => { if ($("cloudStatus")) $("cloudStatus").textContent = value; };
@@ -87,6 +87,7 @@
   const startSession = async sessionUser => {
     user = sessionUser || null;
     if (!user) {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       localStorage.removeItem(TOKEN_KEY);
       setAccount("");
       status("Not connected");
@@ -94,6 +95,7 @@
       message("Sign in or create an account to sync tasks between devices.");
       return;
     }
+    if (!pollTimer) pollTimer = setInterval(() => loadCloudData(), 12000);
     localStorage.setItem(TOKEN_KEY, "supabase-session");
     localStorage.setItem(EMAIL_KEY, user.email || "");
     setAccount(user.email || "Account");
@@ -111,7 +113,7 @@
     try {
       message(mode === "register" ? "Creating your account…" : "Signing in…");
       const result = mode === "register"
-        ? await client.auth.signUp({ email, password })
+        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } })
         : await client.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
       if (mode === "register" && !result.data.session) {
@@ -161,6 +163,7 @@
     client.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         user = null;
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         setAccount("");
         status("Not connected");
         showAuth(true);
@@ -172,7 +175,6 @@
     if (error) { message(error.message); showAuth(true); return; }
     if (data.session?.user) {
       await startSession(data.session.user);
-      setInterval(() => loadCloudData(), 12000);
     } else {
       setAccount("");
       showAuth(true);

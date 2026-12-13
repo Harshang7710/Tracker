@@ -1,49 +1,54 @@
 # Daymark QA Report
 
-Date: 13 December 2026  
+Date: 14 December 2026  
 Target: `https://harshang7710.github.io/Tracker/`  
 Repository branch: `main`
 
-## Scope reviewed
-- Static HTML structure and script loading order.
-- Task create/edit/complete/delete flows by source-code inspection.
-- Views, categories, priority/status filters and sorting by source-code inspection.
-- Recurring-task date calculations by source-code inspection.
-- Theme, JSON export/import and responsive CSS rules.
-- Supabase Auth wiring, database calls, RLS assumptions and cross-device refresh logic.
-- GitHub Pages deployment workflow status.
+## Test environment
 
-## Findings and fixes applied
-1. **Cloud polling after interactive sign-in — fixed.** The refresh timer now starts when a session is established, including when the user signs in after the page has already loaded. It is cleared on sign-out.
-2. **Email confirmation redirect — code-side fix applied.** Signup now requests a redirect to the current site URL rather than relying on Supabase's default Site URL. Supabase must also allow-list `https://harshang7710.github.io/Tracker/` under Authentication → URL Configuration.
-3. **Unsafe imported task fields — hardened.** Imported tasks are normalized and validated before being stored. Task IDs are escaped in generated attributes, and priority CSS classes are restricted to supported values.
-4. **Outdated setup documentation — fixed.** README now documents Supabase instead of the retired Render/MongoDB setup.
+- Live GitHub Pages site in the in-app browser, approximately 784 × 667 CSS pixels.
+- Existing Daymark account signed in by the user.
+- Account initially showed zero tasks; all test tasks created during this run were deleted.
+- No application code was changed during this test run.
 
-## Static test observations
-- HTML loads `config.js`, then the Supabase JS v2 CDN, then `cloud.js`, then `app.js`.
-- The Supabase browser client uses the project URL and publishable key; no service-role key is referenced by the app code.
-- Database operations target `public.daymark_data`; the user's SQL setup previously returned “Success. No rows returned”.
-- RLS policies must remain enabled and constrain each operation to `auth.uid() = user_id`.
-- The Pages workflow definition deploys the repository root on pushes to `main`.
+## End-to-end results
 
-## Execution status and limitations
-- GitHub Actions deployment can be checked through the repository's Actions page.
-- A real interactive browser session, live form submission, email delivery, and two-device synchronization could not be executed from this QA environment. Those remain **not verified** and are not represented as passed.
-- The deployed site could not be fetched from the test runtime because outbound DNS/network access was unavailable.
-- Email confirmation still depends on the Supabase dashboard's Site URL and Redirect URLs allow-list. The app code cannot change those project-level settings.
+| Area | Result | Notes |
+|---|---|---|
+| Live site loads | PASS | Daymark loaded and interactive. |
+| Task create and edit | PASS | Created a task, edited its title, notes, priority and list, and saved the changes. |
+| Complete and reopen | PASS | The task left the open list when completed, appeared under Completed, and returned to open tasks when reopened. |
+| Delete | PASS | Confirmation appeared and the selected temporary task was removed. |
+| Views | PASS | Overview, All tasks, Today, Upcoming, Recurring, Completed, and the existing Work list were checked. Future tasks appeared in Upcoming; Today excluded them. |
+| Priority filter | PASS | Low priority returned the matching task; a High filter on Work returned no results as expected. |
+| Status filter | FAIL | Selecting “All tasks” in the All tasks view still excluded completed items. The view is also titled “All open tasks”; the filter label and behavior are inconsistent. |
+| Sort order | PASS | Due-date order and recently added order were both checked with three tasks and displayed in the expected order. |
+| Daily recurrence | PASS | Completing a 14 Dec 2026 occurrence advanced it to 15 Dec 2026. |
+| Weekday recurrence | PASS | A Friday 18 Dec 2026 occurrence advanced to Monday 21 Dec 2026. |
+| Weekly recurrence | PASS | A 20 Dec occurrence advanced to 27 Dec. |
+| Monthly recurrence | OBSERVATION | A 31 Jan 2027 occurrence advanced to 28 Feb, then to 28 Mar. The original day-of-month is not retained after February. Confirm the intended month-end rule. |
+| Yearly recurrence | PASS | A 29 Feb 2028 occurrence advanced to 28 Feb 2029. |
+| Custom recurrence | PASS | Every 2 weeks advanced 14 Dec to 28 Dec; every 2 months advanced 31 Jan to 31 Mar. |
+| Theme persistence | PASS | Dark mode remained active after reloading the page. Light mode was restored afterward. |
+| Cloud sign-in | PASS | User signed in; the account control changed to “Sign out.” |
+| Cloud write and delete | PASS | Created a temporary task; Settings showed “Synced.” Deleted it; Settings again showed “Synced.” |
+| Backup export | PARTIAL | Clicking Export displayed “Backup downloaded.” The downloaded file was not independently inspected. |
+| Backup import | NOT RUN | The file chooser did not open through the available browser controls. |
+| Cross-device sync | PENDING | The same-account second-device check is still needed. |
+| Sign-out data retention | PENDING | Not tested; the signed-in session was left active. |
+| Account creation/email confirmation | NOT RUN | Tested sign-in with an existing account only. |
+| Physical mobile viewport | NOT RUN | Responsive menu behavior was observed at the browser’s narrow viewport; a phone-sized viewport was not independently tested. |
 
-## Manual acceptance checklist
-- [ ] Create an account and complete email confirmation (if enabled).
-- [ ] Sign in and verify the account button changes to sign out.
-- [ ] Create, edit, complete, reopen and delete a task.
-- [ ] Verify Today, Upcoming, Recurring and Completed views.
-- [ ] Add a custom list and assign a task to it.
-- [ ] Test priority/status filters and both sort orders.
-- [ ] Test daily, weekday, weekly, monthly, yearly and custom recurrence.
-- [ ] Switch light/dark themes and reload.
-- [ ] Export a JSON backup, import it, and verify restored tasks.
-- [ ] Sign in on a second device with the same account and verify changes sync both ways.
-- [ ] Sign out and verify cloud data remains in the account.
+## Security and configuration limits
+
+- The app reported a successful sync for the signed-in account. This does not independently verify the Supabase dashboard’s RLS policies or email redirect configuration.
+- No password or authentication token was collected.
+- The legacy MongoDB/Render backend was not deployed or exercised.
+
+## Cleanup
+
+All temporary test tasks were deleted. The signed-in account currently shows zero open and completed tasks in this browser.
 
 ## Overall result
-**Static review: fixes applied. Full end-to-end acceptance: pending manual browser and email testing.**
+
+**Core browser flows passed. One status-filter defect was reproduced. Monthly recurrence has a date-anchor behavior to confirm. Backup import, cross-device sync, sign-out retention, new-account email confirmation, and physical phone testing remain pending.**

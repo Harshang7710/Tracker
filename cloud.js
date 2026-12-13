@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
   const cacheKey = id => "daymark.account.cache." + (id || "guest");
-  const dirtyKey = id => "daymark.account.dirty." + id;
+  const dirtyKey = id => "daymark.account.dirty." + id;\n  const migrationKey = id => "daymark.account.migrate." + id;
   const baseKey = id => "daymark.account.base." + id;
   let client = null, user = null, timer = null, pollTimer = null, busy = false, paused = false, queued = false, lastUpdated = "", blocked = false;
   const message = value => { if ($("cloudMessage")) $("cloudMessage").textContent = value; };
@@ -74,7 +74,7 @@
             blocked = true; status("Sync paused"); message("Sign-in is active, but device-only tasks were not uploaded.");
             return;
           }
-          saveLocal(guest); setDirty(true);
+          saveLocal(guest); setDirty(true);\n          localStorage.removeItem(migrationKey(target.id));
         }
         await syncNow(); return;
       }

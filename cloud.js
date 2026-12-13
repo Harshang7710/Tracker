@@ -1,185 +1,159 @@
 (() => {
   const URL = String(window.DAYMARK_SUPABASE_URL || "").replace(/\/$/, "");
   const KEY = String(window.DAYMARK_SUPABASE_PUBLISHABLE_KEY || "");
-  const TOKEN_KEY = "daymark.auth.token";
-  const EMAIL_KEY = "daymark.account.email";
+  const TOKEN_KEY = "daymark.auth.token", EMAIL_KEY = "daymark.account.email";
+  const OWNER_KEY = "daymark.account.owner", defaults = ["Personal", "Work", "Study"];
+  const STORE = "daymark.tasks.v1", CATEGORY = "daymark.categories.v1";
   const $ = id => document.getElementById(id);
-  const defaults = ["Personal", "Work", "Study"];
-  const local = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
-  let client = null, user = null, timer = null, pollTimer = null, busy = false, paused = false, lastUpdated = "";
-
+  const read = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
+  const cacheKey = id => "daymark.account.cache." + (id || "guest");
+  const dirtyKey = id => "daymark.account.dirty." + id;
+  const baseKey = id => "daymark.account.base." + id;
+  let client = null, user = null, timer = null, pollTimer = null, busy = false, paused = false, queued = false, lastUpdated = "", blocked = false;
   const message = value => { if ($("cloudMessage")) $("cloudMessage").textContent = value; };
   const status = value => { if ($("cloudStatus")) $("cloudStatus").textContent = value; };
   const showAuth = show => { if ($("cloudAuth")) $("cloudAuth").classList.toggle("hidden", !show); };
   const setAccount = email => { if ($("accountButton")) $("accountButton").textContent = email ? "☁ Sign out" : "☁ Sign in"; };
-  const localData = () => ({
-    tasks: local("daymark.tasks.v1") || [],
-    categories: local("daymark.categories.v1") || defaults
-  });
-  const saveLocal = (tasks, categories) => {
+  const localData = () => ({ tasks: read(STORE) || [], categories: read(CATEGORY) || defaults });
+  const saveCache = id => { try { localStorage.setItem(cacheKey(id), JSON.stringify(localData())); } catch {} };
+  const saveLocal = data => {
     paused = true;
-    localStorage.setItem("daymark.tasks.v1", JSON.stringify(tasks));
-    localStorage.setItem("daymark.categories.v1", JSON.stringify(categories));
-    paused = false;
+    try {
+      localStorage.setItem(STORE, JSON.stringify(Array.isArray(data.tasks) ? data.tasks : []));
+      localStorage.setItem(CATEGORY, JSON.stringify(Array.isArray(data.categories) && data.categories.length ? data.categories : defaults));
+    } finally { paused = false; }
   };
-
+  const setDirty = value => { if (user) localStorage.setItem(dirtyKey(user.id), value ? "1" : "0"); };
+  const isDirty = () => !!user && localStorage.getItem(dirtyKey(user.id)) === "1";
+  const conflict = () => {
+    blocked = true; status("Sync conflict");
+    message("Cloud data changed while this device had unsynced edits. Your local copy is preserved; export a backup before resolving the conflict.");
+  };
   const syncNow = async () => {
-    if (!client || !user || busy || paused) return;
-    busy = true;
+    if (!client || !user || paused || blocked) return;
+    if (busy) { queued = true; return; }
+    busy = true; queued = false;
+    const target = user, snapshot = localData(), base = lastUpdated;
     try {
-      const data = localData();
-      const { data: saved, error } = await client.from("daymark_data").upsert({
-        user_id: user.id, tasks: data.tasks, categories: data.categories,
-        updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" }).select("updated_at").single();
-      if (error) throw error;
-      lastUpdated = saved?.updated_at || lastUpdated;
-      status("Synced");
-      message("Your tasks are synced across devices.");
+      const row = { user_id: target.id, tasks: snapshot.tasks, categories: snapshot.categories, updated_at: new Date().toISOString() };
+      let result;
+      if (base) result = await client.from("daymark_data").update({ tasks: row.tasks, categories: row.categories, updated_at: row.updated_at }).eq("user_id", target.id).eq("updated_at", base).select("updated_at").maybeSingle();
+      else result = await client.from("daymark_data").insert(row).select("updated_at").maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) { conflict(); return; }
+      lastUpdated = result.data.updated_at || row.updated_at;
+      localStorage.setItem(baseKey(target.id), lastUpdated);
+      if (JSON.stringify(snapshot) === JSON.stringify(localData())) { setDirty(false); status("Synced"); message("Your tasks are synced across devices."); }
+      else { queued = true; }
     } catch (error) {
-      console.error("Daymark sync:", error);
-      status("Sync paused");
+      console.error("Daymark sync:", error); status("Sync paused");
       message(error.message || "Sync failed. Your tasks remain saved on this device.");
-    } finally { busy = false; }
+    } finally {
+      busy = false;
+      if (queued && !blocked) { queued = false; setTimeout(syncNow, 150); }
+    }
   };
-
   const scheduleSync = () => {
-    if (!user || paused) return;
-    clearTimeout(timer);
-    timer = setTimeout(syncNow, 900);
+    if (!user || paused || blocked) return;
+    setDirty(true); queued = true; clearTimeout(timer); timer = setTimeout(syncNow, 900);
   };
-
-  const loadCloudData = async (initial = false) => {
-    if (!client || !user || busy) return;
+  const loadCloudData = async initial => {
+    if (!client || !user || busy || blocked) return;
     busy = true;
+    const target = user;
     try {
-      const { data: remote, error } = await client.from("daymark_data")
-        .select("tasks,categories,updated_at").eq("user_id", user.id).maybeSingle();
+      const { data: remote, error } = await client.from("daymark_data").select("tasks,categories,updated_at").eq("user_id", target.id).maybeSingle();
       if (error) throw error;
       if (!remote) {
         busy = false;
-        await syncNow();
-        return;
-      }
-      if (initial || (remote.updated_at && remote.updated_at !== lastUpdated)) {
-        const current = localData();
-        const tasks = Array.isArray(remote.tasks) ? remote.tasks : [];
-        const categories = Array.isArray(remote.categories) && remote.categories.length ? remote.categories : defaults;
-        const changed = JSON.stringify(current.tasks) !== JSON.stringify(tasks) ||
-          JSON.stringify(current.categories) !== JSON.stringify(categories);
-        if (changed) {
-          paused = true;
-          localStorage.setItem("daymark.tasks.v1", JSON.stringify(tasks));
-          localStorage.setItem("daymark.categories.v1", JSON.stringify(categories));
-          paused = false;
+        if (isDirty()) { await syncNow(); return; }
+        const data = localData();
+        const guest = read(cacheKey("guest"));
+        if (guest && Array.isArray(guest.tasks) && guest.tasks.length && !localStorage.getItem(OWNER_KEY)) {
+          if (!confirm("Upload " + guest.tasks.length + " device-only task(s) to " + (target.email || "this account") + "?")) {
+            blocked = true; status("Sync paused"); message("Sign-in is active, but device-only tasks were not uploaded.");
+            return;
+          }
+          saveLocal(guest); setDirty(true);
         }
-        lastUpdated = remote.updated_at || "";
-        status("Synced");
-        if (changed && !initial) location.reload();
+        await syncNow(); return;
       }
+      const base = localStorage.getItem(baseKey(target.id)) || "";
+      if (isDirty()) {
+        if (base && remote.updated_at !== base) { conflict(); return; }
+        busy = false; await syncNow(); return;
+      }
+      const normalized = { tasks: Array.isArray(remote.tasks) ? remote.tasks : [], categories: Array.isArray(remote.categories) && remote.categories.length ? remote.categories : defaults };
+      const changed = JSON.stringify(localData()) !== JSON.stringify(normalized);
+      if (changed) saveLocal(normalized);
+      lastUpdated = remote.updated_at || "";
+      localStorage.setItem(baseKey(target.id), lastUpdated);
+      setDirty(false); status("Synced");
+      if (changed) location.reload();
     } catch (error) {
-      console.error("Daymark cloud load:", error);
-      status("Offline");
+      console.error("Daymark cloud load:", error); status("Offline");
       message((error.message || "Could not load cloud data.") + " Your local tasks are still available.");
     } finally { busy = false; }
   };
-
   const startSession = async sessionUser => {
-    user = sessionUser || null;
-    if (!user) {
-      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-      localStorage.removeItem(TOKEN_KEY);
-      setAccount("");
-      status("Not connected");
-      showAuth(true);
-      message("Sign in or create an account to sync tasks between devices.");
+    if (!sessionUser) return;
+    const previous = localStorage.getItem(OWNER_KEY) || "";
+    if (previous !== sessionUser.id) {
+      saveCache(previous || "guest");
+      const targetCache = read(cacheKey(sessionUser.id));
+      saveLocal(targetCache || { tasks: [], categories: defaults });
+      localStorage.setItem(OWNER_KEY, sessionUser.id);
+      location.reload();
       return;
     }
-    if (!pollTimer) pollTimer = setInterval(() => loadCloudData(), 12000);
-    localStorage.setItem(TOKEN_KEY, "supabase-session");
-    localStorage.setItem(EMAIL_KEY, user.email || "");
-    setAccount(user.email || "Account");
-    showAuth(false);
-    status("Connecting…");
-    lastUpdated = "";
+    user = sessionUser;
+    blocked = false; lastUpdated = localStorage.getItem(baseKey(user.id)) || "";
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(() => loadCloudData(false), 12000);
+    localStorage.setItem(TOKEN_KEY, "supabase-session"); localStorage.setItem(EMAIL_KEY, user.email || "");
+    setAccount(user.email || "Account"); showAuth(false); status("Connecting…");
     await loadCloudData(true);
   };
-
   const auth = async mode => {
-    const email = $("authEmail").value.trim();
-    const password = $("authPassword").value;
+    const email = $("authEmail").value.trim(), password = $("authPassword").value;
     if (!email || !password) return message("Enter your email and password.");
     if (password.length < 8) return message("Use a password with at least 8 characters.");
     try {
       message(mode === "register" ? "Creating your account…" : "Signing in…");
-      const result = mode === "register"
-        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } })
-        : await client.auth.signInWithPassword({ email, password });
+      const result = mode === "register" ? await client.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } }) : await client.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
-      if (mode === "register" && !result.data.session) {
-        message("Account created. Check your email for a confirmation link, then return here to sign in.");
-        return;
-      }
+      if (mode === "register" && !result.data.session) { message("Account created. Check your email for a confirmation link, then return here to sign in."); return; }
       if (result.data.user) await startSession(result.data.user);
     } catch (error) { message(error.message || "Account request failed."); }
   };
-
   const logout = async () => {
     if (!confirm("Sign out of Daymark on this device? Your cloud tasks will remain in your account.")) return;
+    saveCache(user?.id || localStorage.getItem(OWNER_KEY) || "guest");
     const { error } = await client.auth.signOut();
     if (error) { message(error.message); return; }
-    user = null;
-    localStorage.removeItem(TOKEN_KEY);
-    setAccount("");
-    status("Not connected");
-    showAuth(true);
+    user = null; blocked = false; localStorage.removeItem(TOKEN_KEY); setAccount(""); status("Not connected"); showAuth(true);
     message("Signed out. Your cloud tasks remain in your account.");
   };
-
   const originalSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = (key, value) => {
     originalSetItem(key, value);
-    if (key === "daymark.tasks.v1" || key === "daymark.categories.v1") scheduleSync();
+    if (key === STORE || key === CATEGORY) scheduleSync();
   };
-
   window.daymarkCloud = { syncNow, logout, open: () => showAuth(true) };
-
   document.addEventListener("DOMContentLoaded", async () => {
     $("accountButton")?.addEventListener("click", () => user ? logout() : showAuth(true));
     $("authClose")?.addEventListener("click", () => showAuth(false));
     $("loginButton")?.addEventListener("click", () => auth("login"));
     $("registerButton")?.addEventListener("click", () => auth("register"));
-
-    if (!URL || !KEY || !window.supabase?.createClient) {
-      setAccount("");
-      showAuth(true);
-      status("Setup needed");
-      message("Supabase setup is incomplete. Check the project URL and publishable key.");
-      return;
-    }
-    client = window.supabase.createClient(URL, KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
+    if (!URL || !KEY || !window.supabase?.createClient) { setAccount(""); showAuth(true); status("Setup needed"); message("Supabase setup is incomplete. Check the project URL and publishable key."); return; }
+    client = window.supabase.createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     client.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") {
-        user = null;
-        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-        setAccount("");
-        status("Not connected");
-        showAuth(true);
-      } else if (session?.user && !user) {
-        setTimeout(() => startSession(session.user), 0);
-      }
+      if (event === "SIGNED_OUT") { user = null; blocked = false; if (pollTimer) clearInterval(pollTimer); pollTimer = null; setAccount(""); status("Not connected"); showAuth(true); }
+      else if (session?.user && (!user || user.id !== session.user.id)) setTimeout(() => startSession(session.user), 0);
     });
     const { data, error } = await client.auth.getSession();
     if (error) { message(error.message); showAuth(true); return; }
-    if (data.session?.user) {
-      await startSession(data.session.user);
-    } else {
-      setAccount("");
-      showAuth(true);
-      status("Not connected");
-      message("Sign in or create an account to sync tasks between devices.");
-    }
+    if (data.session?.user) await startSession(data.session.user);
+    else { setAccount(""); showAuth(true); status("Not connected"); message("Sign in or create an account to sync tasks between devices."); }
   });
 })();

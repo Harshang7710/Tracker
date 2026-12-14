@@ -39,6 +39,16 @@ Repository branch: `main`
 | Account creation/email confirmation | NOT RUN | Tested sign-in with an existing account only. |
 | Physical mobile viewport | NOT RUN | Responsive menu behavior was observed at the browser’s narrow viewport; a phone-sized viewport was not independently tested. |
 
+## Follow-up implementation (15 December 2026)
+
+- Recurring items now complete once per due day; the next occurrence stays locked until its date.
+- Duplicate task names are rejected (case and extra spaces are ignored), including duplicates in imported backups.
+- Overview and Today now show only the current day's scheduled tasks, including completions from today.
+- Added a month calendar with date selection, a hover-expand sidebar, and a working account details menu.
+- Added verification-email resend and clearer sign-in/callback errors. Supabase email delivery and redirect allow-list settings still require dashboard verification.
+- Both JavaScript files pass syntax checks, and all statically referenced element IDs are present.
+- Live regression checks for these changes are pending a clean GitHub Pages deployment. The previously tested behavior above records the 14 December live build.
+
 ## Security and configuration limits
 
 - The app reported a successful sync for the signed-in account. This does not independently verify the Supabase dashboard’s RLS policies or email redirect configuration.
@@ -51,4 +61,4 @@ All temporary test tasks were deleted. The signed-in account currently shows zer
 
 ## Overall result
 
-**Core browser flows passed. One status-filter defect was reproduced. Monthly recurrence has a date-anchor behavior to confirm. Backup import, cross-device sync, sign-out retention, new-account email confirmation, and physical phone testing remain pending.**
+**The 14 December build passed core browser flows but exposed a status-filter issue. Source fixes and the requested calendar/account UI are committed; the new build and browser regressions are pending. Backup import, cross-device sync, sign-out retention, email delivery/confirmation settings, and physical phone testing remain unverified.**

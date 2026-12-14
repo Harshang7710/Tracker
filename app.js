@@ -66,7 +66,8 @@
         done:Boolean(item.done),
         createdAt:Number.isFinite(createdAt)&&createdAt>0?createdAt:Date.now(),
         completedAt:Number.isFinite(Number(item.completedAt))?Number(item.completedAt):null,
-        completedOccurrences:Number.isFinite(Number(item.completedOccurrences))?Math.max(0,Math.floor(Number(item.completedOccurrences))):0
+        completedOccurrences:Number.isFinite(Number(item.completedOccurrences))?Math.max(0,Math.floor(Number(item.completedOccurrences))):0,
+        lastCompletedDate:isValidISODate(item.lastCompletedDate)?item.lastCompletedDate:null
       });
     }
     return result;
@@ -74,12 +75,20 @@
   let tasks = normalizeTasks(safeRead(STORE, []));
   let categories = normalizeCategories(safeRead(CATEGORY_STORE, DEFAULT_CATEGORIES));
   let currentView = "overview";
+  let calendarMonth = new Date(new Date().getFullYear(),new Date().getMonth(),1,12);
+  let calendarSelectedDate = todayISO();
   let editingId = null;
   let sortNewest = false;
   let toastTimer;
   const persist = () => { localStorage.setItem(STORE,JSON.stringify(tasks)); localStorage.setItem(CATEGORY_STORE,JSON.stringify(categories)); };
   const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const showToast = message => { const el=$("toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2300); };
+  const normalizeTitle = value => String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase();
+  const refreshRecurringCompletions = () => {
+    const today=todayISO();let changed=false;
+    for(const task of tasks){if(task.repeat!=="none"&&task.done&&task.lastCompletedDate&&task.lastCompletedDate<today){task.done=false;task.completedAt=null;changed=true;}}
+    if(changed)persist();
+  };
   const dueLabel = task => { if(task.dueDate===todayISO())return "Today"; if(task.dueDate<todayISO())return "Overdue · "+formatDate(task.dueDate); return formatDate(task.dueDate); };
   const repeatLabel = task => ({daily:"Daily",weekdays:"Weekdays",weekly:"Weekly",monthly:"Monthly",yearly:"Yearly",custom:"Every "+task.interval+" "+task.unit})[task.repeat] || "";
   const nextDate = task => {
@@ -92,13 +101,13 @@
     return null;
   };
   const visibleTasks = () => {
-    let list=[...tasks];
-    if(currentView==="today")list=list.filter(t=>!t.done&&t.dueDate===todayISO());
-    else if(currentView==="upcoming")list=list.filter(t=>!t.done&&t.dueDate>todayISO());
-    else if(currentView==="recurring")list=list.filter(t=>!t.done&&t.repeat!=="none");
+    let list=[...tasks];const today=todayISO();
+    if(currentView==="today"||currentView==="overview")list=list.filter(t=>t.dueDate===today||t.lastCompletedDate===today);
+    else if(currentView==="upcoming")list=list.filter(t=>!t.done&&t.dueDate>today);
+    else if(currentView==="recurring")list=list.filter(t=>t.repeat!=="none");
     else if(currentView==="completed")list=list.filter(t=>t.done);
+    else if(currentView==="calendar")list=list.filter(t=>t.dueDate===calendarSelectedDate||(t.repeat!=="none"&&t.lastCompletedDate===calendarSelectedDate));
     else if(currentView==="category")list=list.filter(t=>t.category===window.selectedCategory);
-    else if(currentView==="overview")list=list.filter(t=>!t.done);
     const priority=$("priorityFilter").value;
     const status=$("statusFilter").value;
     if(priority!=="all")list=list.filter(t=>t.priority===priority);
@@ -106,18 +115,44 @@
     list.sort((a,b)=>sortNewest?b.createdAt-a.createdAt:a.dueDate.localeCompare(b.dueDate));
     return list;
   };
+  const renderCalendar = () => {
+    const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth();
+    $("calendarMonthLabel").textContent=calendarMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+    const first=new Date(year,month,1,12),start=(first.getDay()+6)%7;
+    const daysInMonth=new Date(year,month+1,0).getDate(),prevDays=new Date(year,month,0).getDate();
+    const cells=[];
+    for(let i=0;i<42;i++){
+      let day,cellMonth=month,cellYear=year,muted=false;
+      if(i<start){day=prevDays-start+i+1;cellMonth--;muted=true;}
+      else if(i>=start+daysInMonth){day=i-start-daysInMonth+1;cellMonth++;muted=true;}
+      else day=i-start+1;
+      if(cellMonth<0){cellMonth=11;cellYear--;}else if(cellMonth>11){cellMonth=0;cellYear++;}
+      const date=toISO(new Date(cellYear,cellMonth,day,12));
+      const dateTasks=tasks.filter(t=>t.dueDate===date||(t.repeat!=="none"&&t.lastCompletedDate===date)),count=dateTasks.length,done=dateTasks.filter(t=>t.repeat!=="none"?t.lastCompletedDate===date:t.done).length;
+      cells.push(`<button type="button" class="calendar-cell ${muted?"is-muted":""} ${date===todayISO()?"is-today":""} ${date===calendarSelectedDate?"is-selected":""}" data-calendar-date="${date}" aria-label="${new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}, ${count} task${count===1?"":"s"}"><span>${day}</span>${count?`<small>${done===count?"✓":count}</small>`:""}</button>`);
+    }
+    $("calendarGrid").innerHTML=cells.join("");
+    $("calendarSelectionLabel").textContent="Tasks for "+new Date(calendarSelectedDate+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+  };
   const renderTasks = () => {
     const list=visibleTasks();
-    $("taskList").innerHTML=list.map(t=>`
-      <div class="task-row ${t.done?"is-done":""}">
-        <input class="task-check" type="checkbox" data-complete="${esc(t.id)}" ${t.done?"checked":""} aria-label="Complete ${esc(t.title)}">
+    $("taskList").innerHTML=list.map(t=>{
+      const calendarDue=currentView==="calendar"&&t.repeat!=="none"&&t.dueDate===calendarSelectedDate;
+      const calendarCompleted=currentView==="calendar"&&t.repeat!=="none"&&t.lastCompletedDate===calendarSelectedDate&&!calendarDue;
+      const rowDone=calendarCompleted?true:calendarDue?false:t.done;
+      const locked=(t.repeat!=="none"&&(rowDone||t.dueDate>todayISO()))||(currentView==="calendar"&&calendarSelectedDate>todayISO());
+      const dateText=rowDone?(t.repeat!=="none"?"Completed today":"Completed"):dueLabel(t);
+      return `
+      <div class="task-row ${rowDone?"is-done":""}">
+        <input class="task-check" type="checkbox" data-complete="${esc(t.id)}" ${rowDone?"checked":""} ${locked?"disabled":""} aria-label="Complete ${esc(t.title)}">
         <div class="task-main"><div class="task-title">${esc(t.title)}</div>${t.notes?'<div class="task-notes">'+esc(t.notes)+'</div>':""}
-          <div class="task-meta"><span class="task-date">${t.done?"Completed":dueLabel(t)}</span><span class="priority-tag priority-${["high","medium","low"].includes(t.priority)?t.priority:"medium"}">${esc(t.priority)}</span>${t.repeat!=="none"?'<span class="repeat-tag">↻ '+esc(repeatLabel(t))+'</span>':""}<span class="task-date">${esc(t.category)}</span></div>
+          <div class="task-meta"><span class="task-date">${dateText}</span><span class="priority-tag priority-${["high","medium","low"].includes(t.priority)?t.priority:"medium"}">${esc(t.priority)}</span>${t.repeat!=="none"?'<span class="repeat-tag">↻ '+esc(repeatLabel(t))+'</span>':""}<span class="task-date">${esc(t.category)}</span></div>
         </div><div class="task-actions"><button data-edit="${esc(t.id)}" title="Edit task" aria-label="Edit task">✎</button><button data-delete="${esc(t.id)}" title="Delete task" aria-label="Delete task">×</button></div>
-      </div>`).join("");
+      </div>`;
+    }).join("");
     $("taskList").classList.toggle("hidden",list.length===0);
     $("emptyState").classList.toggle("hidden",list.length!==0);
-    $("taskFooter").textContent="Showing "+list.length+" task"+(list.length===1?"":"s");
+    $("taskFooter").textContent=(currentView==="calendar"?$("calendarSelectionLabel").textContent+": ":"Showing ")+list.length+" task"+(list.length===1?"":"s");
     $("allCount").textContent=tasks.filter(t=>!t.done).length;
   };
   const renderStats = () => {
@@ -133,10 +168,10 @@
     $("routineList").innerHTML=list.length?list.map(t=>'<div class="routine-item"><span class="routine-bullet"></span><div><strong>'+esc(t.title)+'</strong><small>'+esc(repeatLabel(t))+' · Next '+formatDate(t.dueDate)+'</small></div></div>').join(""):'<div class="routine-empty">Your repeating tasks will show up here.</div>';
   };
   const renderCategories = () => {
-    $("categoryList").innerHTML=categories.map((c,i)=>'<button class="nav-item category-item '+(currentView==="category"&&window.selectedCategory===c?"active":"")+'" data-category="'+esc(c)+'"><span class="category-dot '+["dot-lilac","dot-blue","dot-amber","dot-lilac","dot-blue"][i%5]+'"></span>'+esc(c)+'</button>').join("");
+    $("categoryList").innerHTML=categories.map((c,i)=>'<button class="nav-item category-item '+(currentView==="category"&&window.selectedCategory===c?"active":"")+'" data-category="'+esc(c)+'"><span class="category-dot '+["dot-lilac","dot-blue","dot-amber","dot-lilac","dot-blue"][i%5]+'"></span><span class="nav-text">'+esc(c)+'</span></button>').join("");
     $("taskCategory").innerHTML=categories.map(c=>'<option>'+esc(c)+'</option>').join("");
   };
-  const titles={overview:["Overview","A little progress goes a long way.","Keep your plans close and your day moving.","Your tasks","The next things on your mind."],all:["All tasks","Everything you want to keep track of.","One list, without the clutter.","All open tasks","Your current to-do list."],today:["Today","Make today count, one thing at a time.","Here’s what you’ve got lined up for today.","Due today","A clear view of what’s on for today."],upcoming:["Upcoming","A little planning makes room to breathe.","See what’s coming up next.","Coming up","Tasks scheduled for another day."],recurring:["Recurring tasks","Good routines are built one repeat at a time.","Keep the regular things from slipping through.","Your routines","Tasks that repeat on a schedule."],completed:["Completed","Look at what you’ve already moved forward.","Every checked-off task is progress.","Completed tasks","A record of what you’ve finished."]};
+  const titles={overview:["Overview","A little progress goes a long way.","Keep your plans close and your day moving.","Today’s tasks","Pending and completed tasks for today."],calendar:["Calendar","See your schedule at a glance.","Choose a day to see its tasks.","Calendar schedule","Select a date to review tasks."],all:["All tasks","Everything you want to keep track of.","One list, without the clutter.","All open tasks","Your current to-do list."],today:["Today","Make today count, one thing at a time.","Here’s what you’ve got lined up for today.","Due today","A clear view of what’s on for today."],upcoming:["Upcoming","A little planning makes room to breathe.","See what’s coming up next.","Coming up","Tasks scheduled for another day."],recurring:["Recurring tasks","Good routines are built one repeat at a time.","Keep the regular things from slipping through.","Your routines","Tasks that repeat on a schedule."],completed:["Completed","Look at what you’ve already moved forward.","Every checked-off task is progress.","Completed tasks","A record of what you’ve finished."]};
   const updateListHeading = () => {
     if(currentView!=="all")return;
     const showingAll=$("statusFilter").value==="all";
@@ -149,7 +184,10 @@
     $("breadcrumbTitle").textContent=info[0]; $("pageTitle").innerHTML=esc(info[1]).replace("goes a long way.","goes a long way<span>.</span>"); $("pageSubtitle").textContent=info[2]; $("listHeading").textContent=info[3]; $("listDescription").textContent=info[4];
     document.querySelectorAll(".main-nav .nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".category-item").forEach(b=>b.classList.toggle("active",view==="category"&&b.dataset.category===window.selectedCategory));
-    $("filterRow").classList.add("hidden"); $("priorityFilter").value="all"; $("statusFilter").value=view==="completed"?"all":"open";
+    $("filterRow").classList.add("hidden"); $("priorityFilter").value="all"; $("statusFilter").value=["completed","overview","today","calendar"].includes(view)?"all":"open";
+    $("calendarPanel").classList.toggle("hidden",view!=="calendar");
+    $("taskList").classList.toggle("calendar-list",view==="calendar");
+    if(view==="calendar"){calendarMonth=new Date(calendarSelectedDate+"T12:00:00");calendarMonth.setDate(1);renderCalendar();}
     updateListHeading();renderTasks();
   };
   const openModal = task => {
@@ -165,10 +203,17 @@
   const closeModal = ()=>$("taskModal").classList.add("hidden");
   const completeTask = id => {
     const t=tasks.find(x=>x.id===id); if(!t)return;
-    if(t.repeat!=="none"&&!t.done){ const previous=t.dueDate; t.dueDate=nextDate(t); t.completedOccurrences=(t.completedOccurrences||0)+1; persist(); render(); showToast("Nice work — next occurrence set for "+formatDate(t.dueDate)+"."); }
-    else { t.done=!t.done; t.completedAt=t.done?Date.now():null; persist(); render(); showToast(t.done?"Task completed":"Task reopened"); }
+    if(t.repeat!=="none"){
+      if(t.done)return;
+      if(t.dueDate>todayISO()){showToast("This task is available on "+formatDate(t.dueDate)+".");return;}
+      const completedDate=todayISO();let next=nextDate(t),guard=0;
+      while(next&&next<=completedDate&&guard++<5000)next=nextDate({...t,dueDate:next});
+      if(!next){showToast("Could not calculate the next occurrence");return;}
+      t.done=true;t.completedAt=Date.now();t.lastCompletedDate=completedDate;t.dueDate=next;t.completedOccurrences=(t.completedOccurrences||0)+1;
+      persist();render();showToast("Done for today — next occurrence "+formatDate(t.dueDate)+".");
+    } else {t.done=!t.done;t.completedAt=t.done?Date.now():null;persist();render();showToast(t.done?"Task completed":"Task reopened");}
   };
-  const render = () => { renderStats();renderTasks();renderRoutines();renderCategories(); };
+  const render = () => { refreshRecurringCompletions();renderStats();renderCalendar();renderTasks();renderRoutines();renderCategories(); };
   $("dateChip").textContent=new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
   $("welcomeDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}).toUpperCase();
   $("newTaskButton").addEventListener("click",()=>openModal());
@@ -179,20 +224,22 @@
   $("taskForm").addEventListener("submit",e=>{
     e.preventDefault();
     const title=$("taskTitle").value.trim(); if(!title)return;
+    if(tasks.some(t=>t.id!==editingId&&normalizeTitle(t.title)===normalizeTitle(title))){showToast("A task with that name already exists");$("taskTitle").focus();return;}
     const dueDate=$("taskDate").value;
     if(!isValidISODate(dueDate)){showToast("Choose a valid due date");return;}
     const repeat=$("taskRepeat").value;
     const existing=editingId?tasks.find(x=>x.id===editingId):null;
     const keepAnchor=existing&&existing.dueDate===dueDate&&existing.repeat===repeat&&Number.isInteger(Number(existing.recurrenceDay));
     const data={title,notes:$("taskNotes").value.trim(),dueDate,priority:$("taskPriority").value,category:$("taskCategory").value,repeat,interval:Number($("repeatEvery").value)||2,unit:$("repeatUnit").value,recurrenceDay:["monthly","yearly","custom"].includes(repeat)?(keepAnchor?Number(existing.recurrenceDay):Number(dueDate.slice(-2))):null};
-    if(editingId){if(!existing){showToast("That task is no longer available");return;}Object.assign(existing,data);showToast("Task updated");}
-    else{tasks.push({...data,id:createId(),done:false,createdAt:Date.now(),completedOccurrences:0});showToast("Task added to your list");}
+    if(editingId){if(!existing){showToast("That task is no longer available");return;}const scheduleChanged=existing.dueDate!==dueDate||existing.repeat!==repeat;Object.assign(existing,data);if(scheduleChanged){existing.done=false;existing.lastCompletedDate=null;existing.completedAt=null;}showToast("Task updated");}
+    undefined
     persist();closeModal();render();
   });
   document.addEventListener("click",e=>{
     const complete=e.target.closest("[data-complete]");if(complete){completeTask(complete.dataset.complete);return;}
     const edit=e.target.closest("[data-edit]");if(edit){const t=tasks.find(x=>x.id===edit.dataset.edit);if(t)openModal(t);return;}
     const del=e.target.closest("[data-delete]");if(del){const t=tasks.find(x=>x.id===del.dataset.delete);if(t&&confirm('Delete "'+t.title+'" from your tasks?')){tasks=tasks.filter(x=>x.id!==t.id);persist();render();showToast("Task deleted");}return;}
+    const calendarDay=e.target.closest("[data-calendar-date]");if(calendarDay){calendarSelectedDate=calendarDay.dataset.calendarDate;calendarMonth=new Date(calendarSelectedDate+"T12:00:00");calendarMonth.setDate(1);renderCalendar();renderTasks();return;}
     const nav=e.target.closest("[data-view]");if(nav){setView(nav.dataset.view);return;}
     const cat=e.target.closest("[data-category]");if(cat){window.selectedCategory=cat.dataset.category;setView("category");return;}
   });
@@ -201,11 +248,28 @@
   $("statusFilter").addEventListener("change",()=>{updateListHeading();renderTasks();});
   $("clearFilter").addEventListener("click",()=>{$("priorityFilter").value="all";$("statusFilter").value="all";updateListHeading();renderTasks();});
   $("sortButton").addEventListener("click",()=>{sortNewest=!sortNewest;$("sortButton").textContent=sortNewest?"Sort: Recently added⌄":"Sort: Due date⌄";renderTasks();});
+  $("calendarPrev").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1,12);calendarSelectedDate=toISO(calendarMonth);renderCalendar();renderTasks();});
+  $("calendarNext").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1,12);calendarSelectedDate=toISO(calendarMonth);calendarMonth.setDate(1);renderCalendar();renderTasks();});
+  $("calendarToday").addEventListener("click",()=>{calendarSelectedDate=todayISO();calendarMonth=new Date(calendarSelectedDate+"T12:00:00");calendarMonth.setDate(1);renderCalendar();renderTasks();});
   $("addCategory").addEventListener("click",()=>{const name=prompt("Name your new list:");if(!name||!name.trim())return;const clean=name.trim().slice(0,24);if(categories.some(c=>c.toLowerCase()===clean.toLowerCase())){showToast("That list already exists");return;}if(categories.length>=30){showToast("You can create up to 30 lists");return;}categories.push(clean);persist();renderCategories();showToast("List created");});
   $("settingsButton").addEventListener("click",()=>$("settingsModal").classList.remove("hidden"));
   $("closeSettings").addEventListener("click",()=>$("settingsModal").classList.add("hidden"));$("doneSettings").addEventListener("click",()=>$("settingsModal").classList.add("hidden"));
   $("themeToggle").addEventListener("click",()=>{document.body.classList.toggle("dark");localStorage.setItem("daymark.dark",document.body.classList.contains("dark")?"1":"0");});
   if(localStorage.getItem("daymark.dark")==="1")document.body.classList.add("dark");
+  $("calendarPrev").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1,12);calendarSelectedDate=toISO(calendarMonth);renderCalendar();renderTasks();});
+  $("calendarNext").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1,12);calendarSelectedDate=toISO(calendarMonth);renderCalendar();renderTasks();});
+  $("calendarToday").addEventListener("click",()=>{calendarSelectedDate=todayISO();calendarMonth=new Date(calendarSelectedDate+"T12:00:00");calendarMonth.setDate(1);renderCalendar();renderTasks();});
+  $("sidebarToggle").addEventListener("click",()=>{const pinned=$("sidebar").classList.toggle("pinned");$("sidebarToggle").setAttribute("aria-expanded",String(pinned));$("sidebarToggle").setAttribute("aria-label",pinned?"Unpin sidebar":"Pin sidebar");$("sidebarToggle").title=pinned?"Unpin sidebar":"Pin sidebar";});
+  $("sidebarProfile").addEventListener("click",()=>$("profileButton").click());
+  $("profileButton").addEventListener("click",()=>{
+    const menu=$("profileMenu"),open=menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);
+    const account=window.daymarkCloud?.getUser?.();
+    $("profileEmail").textContent=account?.email||"Local device account";
+    $("profileState").textContent=account?"Cloud account connected":"Sign in to enable cloud sync";
+  });
+  $("profileSettings").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");$("settingsModal").classList.remove("hidden");});
+  $("profileSignOut").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");window.daymarkCloud?.logout?.();});
+  document.addEventListener("click",e=>{if(!e.target.closest("#profileMenu,#profileButton,#sidebarProfile"))$("profileMenu").classList.add("hidden");});
   $("exportButton").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,tasks,categories},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="daymark-backup-"+todayISO()+".json";a.click();URL.revokeObjectURL(url);showToast("Backup downloaded");});
   $("importInput").addEventListener("change",async e=>{
     const file=e.target.files[0];if(!file)return;
@@ -215,6 +279,7 @@
       if(data.tasks.some(t=>!t||typeof t!=="object"||Array.isArray(t)||typeof t.title!=="string"||!t.title.trim()||!isValidISODate(t.dueDate)))throw new Error("Invalid task");
       const imported=normalizeTasks(data.tasks);
       if(imported.length!==data.tasks.length)throw new Error("Invalid task data");
+      if(new Set(imported.map(t=>normalizeTitle(t.title))).size!==imported.length)throw new Error("Duplicate task names");
       let importedCategories=normalizeCategories(data.categories,categories);
       for(const task of imported){
         if(!importedCategories.some(c=>c.toLowerCase()===task.category.toLowerCase())&&importedCategories.length<30)importedCategories.push(task.category);
@@ -226,6 +291,17 @@
   });
   $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
   document.addEventListener("click",e=>{if(window.innerWidth<=800&&!e.target.closest("#sidebar")&&!e.target.closest("#mobileMenu"))$("sidebar").classList.remove("open");});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("settingsModal").classList.add("hidden");}});
+  $("sidebarToggle").addEventListener("click",()=>$("sidebar").classList.toggle("pinned"));
+  $("profileButton").addEventListener("click",()=>{
+    const menu=$("profileMenu"),open=menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);
+    const account=window.daymarkCloud?.getUser?.();
+    $("profileEmail").textContent=account?.email||"Local device account";
+    $("profileState").textContent=account?"Cloud account connected":"Sign in to enable cloud sync";
+  });
+  $("profileSettings").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");$("settingsModal").classList.remove("hidden");});
+  $("profileSignOut").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");window.daymarkCloud?.logout?.();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("settingsModal").classList.add("hidden");$("profileMenu").classList.add("hidden");}});
+  let renderedDay=todayISO();
+  setInterval(()=>{const currentDay=todayISO();if(currentDay!==renderedDay){renderedDay=currentDay;calendarSelectedDate=currentDay;calendarMonth=new Date(currentDay+"T12:00:00");calendarMonth.setDate(1);render();setView(currentView);}},30000);
   render();setView("overview");
 })();

@@ -80,3 +80,44 @@ body.dark .calendar-cell:hover,body.dark .calendar-cell.is-selected,body.dark .c
 
 .resend-button{display:block;margin:12px auto 0;padding:4px;border:0;background:transparent;color:var(--accent);font:500 11px "DM Sans",sans-serif;text-decoration:underline;cursor:pointer}
 .sidebar-top .brand{min-width:0}.sidebar:not(:hover):not(:focus-within):not(.pinned) .sidebar-top .brand{padding:0}
+
+/* Desktop navigation is a full-width site header */
+@media(min-width:801px){
+  .sidebar,.sidebar:hover,.sidebar:focus-within,.sidebar.pinned{
+    position:sticky!important;top:0!important;right:auto!important;bottom:auto!important;left:0!important;
+    width:100%!important;height:auto!important;min-height:74px;max-height:90px;
+    padding:10px 22px!important;display:flex!important;flex-direction:row!important;align-items:center!important;
+    gap:12px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;transform:none!important;
+    box-shadow:none!important;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none
+  }
+  .sidebar::-webkit-scrollbar{display:none}
+  .sidebar-top,.sidebar:hover .sidebar-top,.sidebar:focus-within .sidebar-top,.sidebar.pinned .sidebar-top{
+    display:flex!important;flex:0 0 auto;flex-direction:row!important;align-items:center;gap:8px;min-height:32px
+  }
+  .sidebar .brand{padding:0 5px;gap:9px}
+  .sidebar .brand-word,.sidebar .workspace-copy,.sidebar .workspace-switch .chevron,.sidebar .nav-text,.sidebar .nav-count,.sidebar .profile-copy,.sidebar .storage-note>div{display:initial!important}
+  .sidebar .workspace-copy,.sidebar .profile-copy{display:grid!important}
+  .sidebar-toggle{display:none!important}
+  .sidebar .workspace-switch{flex:0 0 auto;width:auto;min-height:40px;margin:0!important;padding:5px 9px;gap:8px}
+  .sidebar .nav-label:not(.category-heading){display:none!important}
+  .sidebar .main-nav{display:flex!important;flex:0 0 auto;gap:2px}
+  .sidebar:not(:hover):not(:focus-within):not(.pinned) .nav-item,.sidebar .nav-item{
+    flex:0 0 auto;width:auto!important;min-height:38px;justify-content:flex-start!important;gap:8px!important;
+    padding:0 9px!important;white-space:nowrap
+  }
+  .sidebar .nav-icon{width:17px!important}
+  .sidebar .category-heading{display:flex!important;flex:0 0 auto;align-items:center;gap:3px;margin:0!important;padding:0 2px!important}
+  .sidebar .category-heading>.nav-text{display:inline!important}
+  .sidebar .category-list{display:flex!important;flex:0 0 auto;gap:2px}
+  .sidebar .category-item{flex:0 0 auto}
+  .sidebar .sidebar-bottom{display:flex!important;flex:0 0 auto;align-items:center;gap:5px;margin:0 0 0 auto!important}
+  .sidebar .storage-note{display:none!important}
+  .sidebar .profile-row{width:auto;min-height:40px;margin:0;padding:4px 8px!important;border:0;gap:8px}
+  .main-area{margin-left:0!important}
+}
+@media(min-width:801px) and (max-width:1220px){
+  .sidebar,.sidebar:hover,.sidebar:focus-within,.sidebar.pinned{gap:7px;padding-left:12px!important;padding-right:12px!important}
+  .sidebar .workspace-copy,.sidebar .workspace-switch .chevron{display:none!important}
+  .sidebar .nav-item{padding-left:7px!important;padding-right:7px!important}
+  .sidebar .category-heading>.nav-text{display:none!important}
+}

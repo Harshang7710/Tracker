@@ -6,7 +6,8 @@ A responsive task manager with recurring tasks, priorities, custom lists, themes
 - Create, edit, complete and delete tasks.
 - Daily, weekday, weekly, monthly, yearly and custom recurring schedules.
 - Priorities, notes, due dates and custom lists.
-- Overview, Today, Upcoming, Recurring and Completed views.
+- Overview and Today show tasks due today, including tasks completed today; the Calendar view browses tasks by month.
+- Repeating tasks can be completed once per due day. Duplicate task names are blocked.
 - Light and dark themes, JSON backups, and cloud sync across devices.
 
 ## Architecture
@@ -20,7 +21,8 @@ A responsive task manager with recurring tasks, priorities, custom lists, themes
 2. In the SQL Editor, create the `public.daymark_data` table and enable RLS with policies that require `auth.uid() = user_id` for select, insert and update.
 3. Put the project URL and publishable key in `config.js`. Never put a Supabase secret/service-role key in frontend code.
 4. In Supabase Authentication → URL Configuration, set the Site URL to `https://harshang7710.github.io/Tracker/` and add that same URL to the Redirect URLs allow-list.
-5. If email confirmation is enabled, confirmation emails should return to the GitHub Pages site. The app requests the current site URL as its signup redirect target.
+5. If email confirmation is enabled, allow `https://harshang7710.github.io/Tracker/` under Redirect URLs and set it as the Site URL. The app requests this exact production URL as its signup redirect target. The confirmation link must return to the same browser/device that requested signup when using Supabase PKCE. Use the in-app resend control if the email does not arrive.
+6. Confirm the project can send Auth emails (use configured SMTP/email provider settings) and check spam. Redirect allow-list and email delivery are configured in Supabase, not this static repository.
 6. GitHub Pages deploys automatically when changes are pushed to `main`.
 
 ## Use cloud sync

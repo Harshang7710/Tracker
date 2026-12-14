@@ -14,7 +14,7 @@
   const hashParams = new URLSearchParams(window.location.hash.slice(1));
   const verificationError = authParams.get("error_description") || hashParams.get("error_description") || authParams.get("error") || hashParams.get("error") || "";
   let verificationReturn = authParams.has("code") || hashParams.has("access_token") || hashParams.get("type")==="signup";
-  const redirectUrl = () => new URL(window.location.pathname,window.location.origin).toString();
+  const redirectUrl = () => window.location.origin + window.location.pathname;
   let client = null, user = null, timer = null, pollTimer = null, busy = false, paused = false, queued = false, lastUpdated = "", blocked = false;
   const message = value => { if ($("cloudMessage")) $("cloudMessage").textContent = value; };
   const status = value => { if ($("cloudStatus")) $("cloudStatus").textContent = value; };

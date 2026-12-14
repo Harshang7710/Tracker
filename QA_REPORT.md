@@ -61,4 +61,4 @@ All temporary test tasks were deleted. The signed-in account currently shows zer
 
 ## Overall result
 
-**The 14 December build passed core browser flows but exposed a status-filter issue. Source fixes and the requested calendar/account UI are committed; the new build and browser regressions are pending. Backup import, cross-device sync, sign-out retention, email delivery/confirmation settings, and physical phone testing remain unverified.**
+**The 14 December build passed core browser flows but exposed a status-filter issue. Source fixes and the requested calendar/account UI are committed and deployed; browser regressions are pending. Backup import, cross-device sync, sign-out retention, email delivery/confirmation settings, and physical phone testing remain unverified.**

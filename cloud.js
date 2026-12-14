@@ -1,5 +1,5 @@
 (() => {
-  const URL = String(window.DAYMARK_SUPABASE_URL || "").replace(/\/$/, "");
+  const SUPABASE_URL = String(window.DAYMARK_SUPABASE_URL || "").replace(/\/$/, "");
   const KEY = String(window.DAYMARK_SUPABASE_PUBLISHABLE_KEY || "");
   const TOKEN_KEY = "daymark.auth.token", EMAIL_KEY = "daymark.account.email";
   const OWNER_KEY = "daymark.account.owner", defaults = ["Personal", "Work", "Study"];
@@ -168,8 +168,8 @@
     $("loginButton")?.addEventListener("click", () => auth("login"));
     $("registerButton")?.addEventListener("click", () => auth("register"));
     $("resendButton")?.addEventListener("click", resendVerification);
-    if (!URL || !KEY || !window.supabase?.createClient) { setAccount(""); showAuth(true); status("Setup needed"); message("Supabase setup is incomplete. Check the project URL and publishable key."); return; }
-    client = window.supabase.createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    if (!SUPABASE_URL || !KEY || !window.supabase?.createClient) { setAccount(""); showAuth(true); status("Setup needed"); message("Supabase setup is incomplete. Check the project URL and publishable key."); return; }
+    client = window.supabase.createClient(SUPABASE_URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     client.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") { user = null; blocked = false; if (pollTimer) clearInterval(pollTimer); pollTimer = null; setAccount(""); status("Not connected"); showAuth(true); }
       else if (session?.user && (!user || user.id !== session.user.id)) setTimeout(() => startSession(session.user), 0);

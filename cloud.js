@@ -17,7 +17,6 @@
   const setAccount = email => {
     const initial=(email||"S").trim().charAt(0).toUpperCase()||"S";
     if($("profileButton"))$("profileButton").textContent=initial;
-    const avatar=$("sidebarProfile")?.querySelector(".profile-avatar");if(avatar)avatar.textContent=initial;
   };
   const localData = () => ({ tasks: read(STORE) || [], categories: read(CATEGORY) || defaults });
   const saveCache = id => { try { localStorage.setItem(cacheKey(id), JSON.stringify(localData())); } catch {} };

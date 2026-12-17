@@ -181,7 +181,7 @@
   const setView = view => {
     currentView=view;
     const info=view==="category"?["Your lists","A place for the things that belong together.","Keep this list moving.",window.selectedCategory, "Tasks in this list."]:titles[view]||titles.overview;
-    $("breadcrumbTitle").textContent=info[0]; $("pageTitle").innerHTML=esc(info[1]).replace("goes a long way.","goes a long way<span>.</span>"); $("pageSubtitle").textContent=info[2]; $("listHeading").textContent=info[3]; $("listDescription").textContent=info[4];
+    if($("breadcrumbTitle"))$("breadcrumbTitle").textContent=info[0]; $("pageTitle").innerHTML=esc(info[1]).replace("goes a long way.","goes a long way<span>.</span>"); $("pageSubtitle").textContent=info[2]; $("listHeading").textContent=info[3]; $("listDescription").textContent=info[4];
     document.querySelectorAll(".main-nav .nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".category-item").forEach(b=>b.classList.toggle("active",view==="category"&&b.dataset.category===window.selectedCategory));
     $("filterRow").classList.add("hidden"); $("priorityFilter").value="all"; $("statusFilter").value=["completed","overview","today","calendar"].includes(view)?"all":"open";
@@ -254,10 +254,20 @@
   $("addCategory")?.addEventListener("click",()=>{const name=prompt("Name your new list:");if(!name||!name.trim())return;const clean=name.trim().slice(0,24);if(categories.some(c=>c.toLowerCase()===clean.toLowerCase())){showToast("That list already exists");return;}if(categories.length>=30){showToast("You can create up to 30 lists");return;}categories.push(clean);persist();renderCategories();showToast("List created");});
   $("settingsButton")?.addEventListener("click",()=>$("settingsModal").classList.remove("hidden"));
   $("closeSettings").addEventListener("click",()=>$("settingsModal").classList.add("hidden"));$("doneSettings").addEventListener("click",()=>$("settingsModal").classList.add("hidden"));
-  $("themeToggle").addEventListener("click",()=>{document.body.classList.toggle("dark");localStorage.setItem("daymark.dark",document.body.classList.contains("dark")?"1":"0");});
-  if(localStorage.getItem("daymark.dark")==="1")document.body.classList.add("dark");
-  $("sidebarToggle")?.addEventListener("click",()=>{const pinned=$("sidebar").classList.toggle("pinned");$("sidebarToggle").setAttribute("aria-expanded",String(pinned));$("sidebarToggle").setAttribute("aria-label",pinned?"Unpin sidebar":"Pin sidebar");$("sidebarToggle").title=pinned?"Unpin sidebar":"Pin sidebar";});
-  $("sidebarProfile")?.addEventListener("click",()=>$("profileButton").click());
+  const applyTheme = dark => {
+    document.body.classList.toggle("dark", dark);
+    const button=$("themeToggle"),label=dark?"Switch to light mode":"Switch to dark mode";
+    button.textContent=dark?"☀":"☾";
+    button.title=label;
+    button.setAttribute("aria-label",label);
+    button.setAttribute("aria-pressed",String(dark));
+  };
+  applyTheme(localStorage.getItem("daymark.dark")==="1");
+  $("themeToggle").addEventListener("click",()=>{
+    const dark=!document.body.classList.contains("dark");
+    localStorage.setItem("daymark.dark",dark?"1":"0");
+    applyTheme(dark);
+  });
   $("profileButton").addEventListener("click",()=>{
     const menu=$("profileMenu"),open=menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);
     const account=window.daymarkCloud?.getUser?.();
@@ -289,9 +299,25 @@
     }catch{showToast("That file doesn't look like a valid Daymark backup");}
     finally{e.target.value="";}
   });
-  $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
-  document.addEventListener("click",e=>{if(window.innerWidth<=800&&!e.target.closest("#sidebar")&&!e.target.closest("#mobileMenu"))$("sidebar").classList.remove("open");});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("settingsModal").classList.add("hidden");$("profileMenu").classList.add("hidden");}});
+  $("mobileMenu").addEventListener("click",()=>{
+    const open=$("mainNav").classList.toggle("open");
+    $("mobileMenu").setAttribute("aria-expanded",String(open));
+    $("mobileMenu").setAttribute("aria-label",open?"Close navigation":"Open navigation");
+  });
+  document.addEventListener("click",e=>{
+    if(e.target.closest("#mainNav [data-view]")){
+      $("mainNav").classList.remove("open");
+      $("mobileMenu").setAttribute("aria-expanded","false");
+      $("mobileMenu").setAttribute("aria-label","Open navigation");
+    }
+    if(!e.target.closest("#profileMenu,#profileButton"))$("profileMenu").classList.add("hidden");
+    if(!e.target.closest("#siteHeader")&&window.innerWidth<=800){
+      $("mainNav").classList.remove("open");
+      $("mobileMenu").setAttribute("aria-expanded","false");
+      $("mobileMenu").setAttribute("aria-label","Open navigation");
+    }
+  });
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("settingsModal").classList.add("hidden");$("profileMenu").classList.add("hidden");$("mainNav").classList.remove("open");$("mobileMenu").setAttribute("aria-expanded","false");$("mobileMenu").setAttribute("aria-label","Open navigation");}});
   let renderedDay=todayISO();
   setInterval(()=>{const currentDay=todayISO();if(currentDay!==renderedDay){renderedDay=currentDay;calendarSelectedDate=currentDay;calendarMonth=new Date(currentDay+"T12:00:00");calendarMonth.setDate(1);render();setView(currentView);}},30000);
   render();setView("overview");

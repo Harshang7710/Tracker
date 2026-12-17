@@ -13,33 +13,28 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-top"><a class="brand" href="#" aria-label="Daymark home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-word">daymark</span></a></div>
-      <div class="nav-label">WORKSPACE</div>
-      <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span><span class="nav-text">Overview</span></button>
-        <button class="nav-item" data-view="all"><span class="nav-icon">☷</span><span class="nav-text">All tasks</span><span class="nav-count" id="allCount">0</span></button>
-        <button class="nav-item" data-view="today"><span class="nav-icon">◷</span><span class="nav-text">Today</span></button>
-        <button class="nav-item" data-view="upcoming"><span class="nav-icon">▤</span><span class="nav-text">Upcoming</span></button>
-        <button class="nav-item" data-view="recurring"><span class="nav-icon">↻</span><span class="nav-text">Recurring</span></button>
-        <button class="nav-item" data-view="completed"><span class="nav-icon">✓</span><span class="nav-text">Completed</span></button>
-        <button class="nav-item" data-view="calendar"><span class="nav-icon">▦</span><span class="nav-text">Calendar</span></button>
+    <header class="site-header" id="siteHeader">
+      <a class="brand" href="#" aria-label="Daymark home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-word">daymark</span></a>
+      <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-text">Overview</span></button>
+        <button class="nav-item" data-view="all"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-text">All tasks</span><span class="nav-count" id="allCount">0</span></button>
+        <button class="nav-item" data-view="today"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-text">Today</span></button>
+        <button class="nav-item" data-view="upcoming"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-text">Upcoming</span></button>
+        <button class="nav-item" data-view="recurring"><span class="nav-icon" aria-hidden="true">↻</span><span class="nav-text">Recurring</span></button>
+        <button class="nav-item" data-view="completed"><span class="nav-icon" aria-hidden="true">✓</span><span class="nav-text">Completed</span></button>
+        <button class="nav-item" data-view="calendar"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-text">Calendar</span></button>
       </nav>
       <div class="header-spacer"></div>
-    </aside>
+      <div class="top-actions">
+        <div class="date-chip" id="dateChip"></div>
+        <button class="icon-button" id="themeToggle" type="button" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
+        <button class="avatar-small" id="profileButton" type="button" title="Account details" aria-label="Open account details">S</button>
+        <div class="profile-menu hidden" id="profileMenu" role="dialog" aria-label="Account details"><strong id="profileEmail">Local device account</strong><small id="profileState">Sign in to enable cloud sync</small><button id="profileSignIn" type="button">Sign in</button><button id="profileSettings" type="button">Settings</button><button id="profileSignOut" type="button">Sign out</button></div>
+      </div>
+    </header>
 
     <main class="main-area">
-      <header class="topbar">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
-        <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbTitle">Overview</strong></div>
-        <div class="top-actions">
-          <div class="date-chip" id="dateChip"></div>
-          <button class="icon-button" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
-          <button class="avatar-small" id="profileButton" type="button" title="Account details" aria-label="Open account details">S</button>
-          <div class="profile-menu hidden" id="profileMenu" role="dialog" aria-label="Account details"><strong id="profileEmail">Local device account</strong><small id="profileState">Sign in to enable cloud sync</small><button id="profileSignIn" type="button">Sign in</button><button id="profileSettings" type="button">Settings</button><button id="profileSignOut" type="button">Sign out</button></div>
-        </div>
-      </header>
-
       <section class="content">
         <div class="welcome-row">
           <div><p class="eyebrow" id="welcomeDate">YOUR DAY, AT A GLANCE</p><h1 id="pageTitle">A little progress goes a long way<span>.</span></h1><p class="subtitle" id="pageSubtitle">Keep your plans close and your day moving.</p></div>

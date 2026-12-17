@@ -36,7 +36,7 @@ Repository branch: `main`
 | Backup import | NOT RUN | The file chooser did not open through the available browser controls. |
 | Cross-device sync | PENDING | The same-account second-device check is still needed. |
 | Sign-out data retention | PENDING | Not tested; the signed-in session was left active. |
-| Account creation/email confirmation | NOT RUN | Tested sign-in with an existing account only. |
+| Account creation/email confirmation | NOT RUN | Email confirmation flow removed from the app; Supabase confirmation settings pending dashboard verification. |
 | Physical mobile viewport | NOT RUN | Responsive menu behavior was observed at the browser’s narrow viewport; a phone-sized viewport was not independently tested. |
 
 ## Follow-up implementation (15 December 2026)
@@ -45,7 +45,7 @@ Repository branch: `main`
 - Duplicate task names are rejected (case and extra spaces are ignored), including duplicates in imported backups.
 - Overview and Today now show only the current day's scheduled tasks, including completions from today.
 - Added a month calendar with date selection, a hover-expand sidebar, and a working account details menu.
-- Added verification-email resend and clearer sign-in/callback errors. Supabase email delivery and redirect allow-list settings still require dashboard verification.
+- Removed the verification-email resend and signup callback flow. Supabase Confirm email must be disabled in the dashboard.
 - Both JavaScript files pass syntax checks, and all statically referenced element IDs are present.
 - Live regression checks for these changes are pending a clean GitHub Pages deployment. The previously tested behavior above records the 14 December live build.
 
@@ -61,4 +61,4 @@ All temporary test tasks were deleted. The signed-in account currently shows zer
 
 ## Overall result
 
-**The 14 December build passed core browser flows but exposed a status-filter issue. Source fixes and the requested calendar/account UI are committed and deployed; browser regressions are pending. Backup import, cross-device sync, sign-out retention, email delivery/confirmation settings, and physical phone testing remain unverified.**
+**The 14 December build passed core browser flows but exposed a status-filter issue. Source fixes and the requested calendar/account UI are committed and deployed; browser regressions are pending. Backup import, cross-device sync, sign-out retention, Supabase Confirm email settings, and physical phone testing remain unverified.**

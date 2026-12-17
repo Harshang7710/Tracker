@@ -10,11 +10,6 @@
   const dirtyKey = id => "daymark.account.dirty." + id;
   const migrationKey = id => "daymark.account.migrate." + id;
   const baseKey = id => "daymark.account.base." + id;
-  const authParams = new URLSearchParams(window.location.search);
-  const hashParams = new URLSearchParams(window.location.hash.slice(1));
-  const verificationError = authParams.get("error_description") || hashParams.get("error_description") || authParams.get("error") || hashParams.get("error") || "";
-  let verificationReturn = authParams.has("code") || hashParams.has("access_token") || hashParams.get("type")==="signup";
-  const redirectUrl = () => "https://harshang7710.github.io/Tracker/";
   let client = null, user = null, timer = null, pollTimer = null, busy = false, paused = false, queued = false, lastUpdated = "", blocked = false;
   const message = value => { if ($("cloudMessage")) $("cloudMessage").textContent = value; };
   const status = value => { if ($("cloudStatus")) $("cloudStatus").textContent = value; };
@@ -126,7 +121,6 @@
     localStorage.setItem(TOKEN_KEY, "supabase-session"); localStorage.setItem(EMAIL_KEY, user.email || "");
     setAccount(user.email || "Account"); showAuth(false); status("Connecting…");
     await loadCloudData(true);
-    if(verificationReturn&&sessionUser.email_confirmed_at){message("Email verified. Your account is ready.");history.replaceState({},document.title,window.location.pathname);verificationReturn=false;}
   };
   const auth = async mode => {
     const email = $("authEmail").value.trim(), password = $("authPassword").value;
@@ -134,19 +128,13 @@
     if (password.length < 8) return message("Use a password with at least 8 characters.");
     try {
       message(mode === "register" ? "Creating your account…" : "Signing in…");
-      const result = mode === "register" ? await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl() } }) : await client.auth.signInWithPassword({ email, password });
+      const result = mode === "register" ? await client.auth.signUp({ email, password }) : await client.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
-      if (mode === "register" && !result.data.session) { message("Account created. Open the verification email on this device, then sign in. Use Resend verification email if it does not arrive."); return; }
+      if (mode === "register" && !result.data.session) { message("Account created. Sign in with your email and password."); return; }
       if (result.data.user) await startSession(result.data.user);
     } catch (error) {
-      if(error.code==="email_not_confirmed"||/email not confirmed/i.test(error.message||"")){message("Verify your email before signing in. Use Resend verification email if the message is missing.");return;}
       message(error.message || "Account request failed.");
     }
-  };
-  const resendVerification = async () => {
-    const email=$("authEmail").value.trim();if(!email){message("Enter your email first.");$("authEmail").focus();return;}
-    try{message("Requesting a new verification email…");const {error}=await client.auth.resend({type:"signup",email,options:{emailRedirectTo:redirectUrl()}});if(error)throw error;message("Verification email requested. Check your inbox and spam folder.");}
-    catch(error){message(error.message||"Could not resend the verification email.");}
   };
   const logout = async () => {
     if (!confirm("Sign out of Daymark on this device? Your cloud tasks will remain in your account.")) return;
@@ -167,17 +155,15 @@
     $("authClose")?.addEventListener("click", () => showAuth(false));
     $("loginButton")?.addEventListener("click", () => auth("login"));
     $("registerButton")?.addEventListener("click", () => auth("register"));
-    $("resendButton")?.addEventListener("click", resendVerification);
     if (!SUPABASE_URL || !KEY || !window.supabase?.createClient) { setAccount(""); showAuth(true); status("Setup needed"); message("Supabase setup is incomplete. Check the project URL and publishable key."); return; }
-    client = window.supabase.createClient(SUPABASE_URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    client = window.supabase.createClient(SUPABASE_URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
     client.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") { user = null; blocked = false; if (pollTimer) clearInterval(pollTimer); pollTimer = null; setAccount(""); status("Not connected"); showAuth(true); }
       else if (session?.user && (!user || user.id !== session.user.id)) setTimeout(() => startSession(session.user), 0);
     });
-    if(verificationError){showAuth(true);message("Verification link error: "+verificationError+". Check that the production URL is allowed in Supabase Auth redirect settings, then request a new email.");}
     const { data, error } = await client.auth.getSession();
     if (error) { message(error.message); showAuth(true); return; }
     if (data.session?.user) await startSession(data.session.user);
-    else { setAccount(""); showAuth(true); status("Not connected"); if(!verificationError)message("Sign in or create an account to sync tasks between devices."); }
+    else { setAccount(""); showAuth(true); status("Not connected"); message("Sign in or create an account to sync tasks between devices."); }
   });
 })();

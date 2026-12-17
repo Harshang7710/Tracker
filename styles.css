@@ -78,7 +78,6 @@ body.dark .calendar-cell:hover,body.dark .calendar-cell.is-selected,body.dark .c
 }
 @media(max-width:520px){.calendar-weekdays,.calendar-grid{gap:3px}.calendar-cell{min-height:45px;padding:5px;font-size:11px}.calendar-cell small{right:4px;bottom:4px;min-width:15px;height:15px}}
 
-.resend-button{display:block;margin:12px auto 0;padding:4px;border:0;background:transparent;color:var(--accent);font:500 11px "DM Sans",sans-serif;text-decoration:underline;cursor:pointer}
 .sidebar-top .brand{min-width:0}.sidebar:not(:hover):not(:focus-within):not(.pinned) .sidebar-top .brand{padding:0}
 
 /* Desktop navigation is a full-width site header */

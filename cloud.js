@@ -15,7 +15,6 @@
   const status = value => { if ($("cloudStatus")) $("cloudStatus").textContent = value; };
   const showAuth = show => { if ($("cloudAuth")) $("cloudAuth").classList.toggle("hidden", !show); };
   const setAccount = email => {
-    if ($("accountButton")) $("accountButton").textContent = email ? "☁ Sign out" : "☁ Sign in";
     const initial=(email||"S").trim().charAt(0).toUpperCase()||"S";
     if($("profileButton"))$("profileButton").textContent=initial;
     const avatar=$("sidebarProfile")?.querySelector(".profile-avatar");if(avatar)avatar.textContent=initial;

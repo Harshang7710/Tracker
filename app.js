@@ -168,8 +168,8 @@
     $("routineList").innerHTML=list.length?list.map(t=>'<div class="routine-item"><span class="routine-bullet"></span><div><strong>'+esc(t.title)+'</strong><small>'+esc(repeatLabel(t))+' · Next '+formatDate(t.dueDate)+'</small></div></div>').join(""):'<div class="routine-empty">Your repeating tasks will show up here.</div>';
   };
   const renderCategories = () => {
-    $("categoryList").innerHTML=categories.map((c,i)=>'<button class="nav-item category-item '+(currentView==="category"&&window.selectedCategory===c?"active":"")+'" data-category="'+esc(c)+'"><span class="category-dot '+["dot-lilac","dot-blue","dot-amber","dot-lilac","dot-blue"][i%5]+'"></span><span class="nav-text">'+esc(c)+'</span></button>').join("");
-    $("taskCategory").innerHTML=categories.map(c=>'<option>'+esc(c)+'</option>').join("");
+    if($("categoryList")) $("categoryList").innerHTML=categories.map((c,i)=>'<button class="nav-item category-item '+(currentView==="category"&&window.selectedCategory===c?"active":"")+'" data-category="'+esc(c)+'"><span class="category-dot '+["dot-lilac","dot-blue","dot-amber","dot-lilac","dot-blue"][i%5]+'"></span><span class="nav-text">'+esc(c)+'</span></button>').join("");
+    if($("taskCategory")) $("taskCategory").innerHTML=categories.map(c=>'<option>'+esc(c)+'</option>').join("");
   };
   const titles={overview:["Overview","A little progress goes a long way.","Keep your plans close and your day moving.","Today’s tasks","Pending and completed tasks for today."],calendar:["Calendar","See your schedule at a glance.","Choose a day to see its tasks.","Calendar schedule","Select a date to review tasks."],all:["All tasks","Everything you want to keep track of.","One list, without the clutter.","All open tasks","Your current to-do list."],today:["Today","Make today count, one thing at a time.","Here’s what you’ve got lined up for today.","Due today","A clear view of what’s on for today."],upcoming:["Upcoming","A little planning makes room to breathe.","See what’s coming up next.","Coming up","Tasks scheduled for another day."],recurring:["Recurring tasks","Good routines are built one repeat at a time.","Keep the regular things from slipping through.","Your routines","Tasks that repeat on a schedule."],completed:["Completed","Look at what you’ve already moved forward.","Every checked-off task is progress.","Completed tasks","A record of what you’ve finished."]};
   const updateListHeading = () => {
@@ -251,22 +251,22 @@
   $("calendarPrev").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1,12);calendarSelectedDate=toISO(calendarMonth);renderCalendar();renderTasks();});
   $("calendarNext").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1,12);calendarSelectedDate=toISO(calendarMonth);calendarMonth.setDate(1);renderCalendar();renderTasks();});
   $("calendarToday").addEventListener("click",()=>{calendarSelectedDate=todayISO();calendarMonth=new Date(calendarSelectedDate+"T12:00:00");calendarMonth.setDate(1);renderCalendar();renderTasks();});
-  $("addCategory").addEventListener("click",()=>{const name=prompt("Name your new list:");if(!name||!name.trim())return;const clean=name.trim().slice(0,24);if(categories.some(c=>c.toLowerCase()===clean.toLowerCase())){showToast("That list already exists");return;}if(categories.length>=30){showToast("You can create up to 30 lists");return;}categories.push(clean);persist();renderCategories();showToast("List created");});
-  $("settingsButton").addEventListener("click",()=>$("settingsModal").classList.remove("hidden"));
+  $("addCategory")?.addEventListener("click",()=>{const name=prompt("Name your new list:");if(!name||!name.trim())return;const clean=name.trim().slice(0,24);if(categories.some(c=>c.toLowerCase()===clean.toLowerCase())){showToast("That list already exists");return;}if(categories.length>=30){showToast("You can create up to 30 lists");return;}categories.push(clean);persist();renderCategories();showToast("List created");});
+  $("settingsButton")?.addEventListener("click",()=>$("settingsModal").classList.remove("hidden"));
   $("closeSettings").addEventListener("click",()=>$("settingsModal").classList.add("hidden"));$("doneSettings").addEventListener("click",()=>$("settingsModal").classList.add("hidden"));
   $("themeToggle").addEventListener("click",()=>{document.body.classList.toggle("dark");localStorage.setItem("daymark.dark",document.body.classList.contains("dark")?"1":"0");});
   if(localStorage.getItem("daymark.dark")==="1")document.body.classList.add("dark");
-  $("calendarPrev").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1,12);calendarSelectedDate=toISO(calendarMonth);renderCalendar();renderTasks();});
-  $("calendarNext").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1,12);calendarSelectedDate=toISO(calendarMonth);renderCalendar();renderTasks();});
-  $("calendarToday").addEventListener("click",()=>{calendarSelectedDate=todayISO();calendarMonth=new Date(calendarSelectedDate+"T12:00:00");calendarMonth.setDate(1);renderCalendar();renderTasks();});
-  $("sidebarToggle").addEventListener("click",()=>{const pinned=$("sidebar").classList.toggle("pinned");$("sidebarToggle").setAttribute("aria-expanded",String(pinned));$("sidebarToggle").setAttribute("aria-label",pinned?"Unpin sidebar":"Pin sidebar");$("sidebarToggle").title=pinned?"Unpin sidebar":"Pin sidebar";});
-  $("sidebarProfile").addEventListener("click",()=>$("profileButton").click());
+  $("sidebarToggle")?.addEventListener("click",()=>{const pinned=$("sidebar").classList.toggle("pinned");$("sidebarToggle").setAttribute("aria-expanded",String(pinned));$("sidebarToggle").setAttribute("aria-label",pinned?"Unpin sidebar":"Pin sidebar");$("sidebarToggle").title=pinned?"Unpin sidebar":"Pin sidebar";});
+  $("sidebarProfile")?.addEventListener("click",()=>$("profileButton").click());
   $("profileButton").addEventListener("click",()=>{
     const menu=$("profileMenu"),open=menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);
     const account=window.daymarkCloud?.getUser?.();
     $("profileEmail").textContent=account?.email||"Local device account";
     $("profileState").textContent=account?"Cloud account connected":"Sign in to enable cloud sync";
+    $("profileSignIn").classList.toggle("hidden",!!account);
+    $("profileSignOut").classList.toggle("hidden",!account);
   });
+  $("profileSignIn").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");window.daymarkCloud?.open?.();});
   $("profileSettings").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");$("settingsModal").classList.remove("hidden");});
   $("profileSignOut").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");window.daymarkCloud?.logout?.();});
   document.addEventListener("click",e=>{if(!e.target.closest("#profileMenu,#profileButton,#sidebarProfile"))$("profileMenu").classList.add("hidden");});
@@ -291,15 +291,6 @@
   });
   $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
   document.addEventListener("click",e=>{if(window.innerWidth<=800&&!e.target.closest("#sidebar")&&!e.target.closest("#mobileMenu"))$("sidebar").classList.remove("open");});
-  $("sidebarToggle").addEventListener("click",()=>$("sidebar").classList.toggle("pinned"));
-  $("profileButton").addEventListener("click",()=>{
-    const menu=$("profileMenu"),open=menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);
-    const account=window.daymarkCloud?.getUser?.();
-    $("profileEmail").textContent=account?.email||"Local device account";
-    $("profileState").textContent=account?"Cloud account connected":"Sign in to enable cloud sync";
-  });
-  $("profileSettings").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");$("settingsModal").classList.remove("hidden");});
-  $("profileSignOut").addEventListener("click",()=>{$("profileMenu").classList.add("hidden");window.daymarkCloud?.logout?.();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("settingsModal").classList.add("hidden");$("profileMenu").classList.add("hidden");}});
   let renderedDay=todayISO();
   setInterval(()=>{const currentDay=todayISO();if(currentDay!==renderedDay){renderedDay=currentDay;calendarSelectedDate=currentDay;calendarMonth=new Date(currentDay+"T12:00:00");calendarMonth.setDate(1);render();setView(currentView);}},30000);

@@ -14,12 +14,7 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="sidebar-top"><a class="brand" href="#" aria-label="Daymark home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-word">daymark</span></a><button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Pin sidebar" title="Pin sidebar">☰</button></div>
-      <button class="workspace-switch">
-        <span class="workspace-avatar">S</span>
-        <span class="workspace-copy"><strong>My workspace</strong><small>Personal space</small></span>
-        <span class="chevron">⌄</span>
-      </button>
+      <div class="sidebar-top"><a class="brand" href="#" aria-label="Daymark home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-word">daymark</span></a></div>
       <div class="nav-label">WORKSPACE</div>
       <nav class="main-nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span><span class="nav-text">Overview</span></button>
@@ -30,17 +25,7 @@
         <button class="nav-item" data-view="completed"><span class="nav-icon">✓</span><span class="nav-text">Completed</span></button>
         <button class="nav-item" data-view="calendar"><span class="nav-icon">▦</span><span class="nav-text">Calendar</span></button>
       </nav>
-      <div class="nav-label category-heading"><span class="nav-text">YOUR LISTS</span><button id="addCategory" title="Add a list" aria-label="Add a list">＋</button></div>
-      <div class="category-list" id="categoryList">
-        <button class="nav-item category-item" data-category="Personal"><span class="category-dot dot-lilac"></span><span class="nav-text">Personal</span></button>
-        <button class="nav-item category-item" data-category="Work"><span class="category-dot dot-blue"></span><span class="nav-text">Work</span></button>
-        <button class="nav-item category-item" data-category="Study"><span class="category-dot dot-amber"></span><span class="nav-text">Study</span></button>
-      </div>
-      <div class="sidebar-bottom">
-        <div class="storage-note"><span class="storage-icon">⌂</span><div><strong>Your data stays yours</strong><small>Cloud sync across devices</small></div></div>
-        <button class="nav-item" id="settingsButton"><span class="nav-icon">⚙</span><span class="nav-text">Settings</span></button>
-        <button class="profile-row" id="sidebarProfile" type="button"><span class="profile-avatar">S</span><span class="profile-copy"><strong>My account</strong><small>Personal plan</small></span><span class="more">···</span></button>
-      </div>
+      <div class="header-spacer"></div>
     </aside>
 
     <main class="main-area">
@@ -49,10 +34,9 @@
         <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbTitle">Overview</strong></div>
         <div class="top-actions">
           <div class="date-chip" id="dateChip"></div>
-          <button class="secondary-button small-button" id="accountButton" type="button">☁ Sign in</button>
           <button class="icon-button" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
           <button class="avatar-small" id="profileButton" type="button" title="Account details" aria-label="Open account details">S</button>
-          <div class="profile-menu hidden" id="profileMenu" role="dialog" aria-label="Account details"><strong id="profileEmail">Local device account</strong><small id="profileState">Sign in to enable cloud sync</small><button id="profileSettings" type="button">Settings</button><button id="profileSignOut" type="button">Sign out</button></div>
+          <div class="profile-menu hidden" id="profileMenu" role="dialog" aria-label="Account details"><strong id="profileEmail">Local device account</strong><small id="profileState">Sign in to enable cloud sync</small><button id="profileSignIn" type="button">Sign in</button><button id="profileSettings" type="button">Settings</button><button id="profileSignOut" type="button">Sign out</button></div>
         </div>
       </header>
 

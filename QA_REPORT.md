@@ -62,3 +62,49 @@ All temporary test tasks were deleted. The signed-in account currently shows zer
 ## Overall result
 
 **The 14 December build passed core browser flows but exposed a status-filter issue. Source fixes and the requested calendar/account UI are committed and deployed; browser regressions are pending. Backup import, cross-device sync, sign-out retention, Supabase Confirm email settings, and physical phone testing remain unverified.**
+
+
+---
+
+## QA supplement — 18 December 2026
+
+### Deployment verification
+- Latest GitHub Pages workflow run checked: [Run #49](https://github.com/Harshang7710/Tracker/actions/runs/50226714009).
+- Result: **completed / success**.
+- Deployed commit: `6386dfffb95d5d24b8eb2c97eb94b6c49b098f6e`.
+
+### Static checks executed against current `main`
+- `app.js` JavaScript syntax compilation: PASS.
+- `cloud.js` JavaScript syntax compilation: PASS.
+- HTML ID uniqueness: PASS — 72 IDs found, no duplicates.
+- JavaScript-to-HTML ID references: five references do not have matching static IDs (`categoryList`, `breadcrumbTitle`, `addCategory`, `settingsButton`, `accountButton`). Code inspection shows these references are guarded by optional checks, so they are not immediate null-reference failures; confirm the related UI features are intentionally optional.
+- Supabase URL and publishable-key configuration: present in `config.js`.
+- Sign-up call no longer supplies a confirmation redirect. With Supabase **Confirm email** disabled, a new sign-up is expected to return a session; actual authentication was not exercised in this run.
+- Cloud polling interval in current source: 12 seconds.
+- Status-filter source logic: selecting `all` does not apply the `!done` filter, so completed tasks should be included in the All tasks view. This is a source-level observation; the earlier live-browser failure still needs a browser regression test.
+
+### Monkey / exploratory test coverage
+A safe monkey-test plan was prepared for manual browser execution. The following cases were reviewed against input guards and event-handling code, but were **not executed as live browser interactions**:
+- Rapidly opening and closing task, settings and account dialogs.
+- Repeated navigation between Overview, All tasks, Today, Upcoming, Recurring, Completed and Calendar.
+- Switching filters and sort order repeatedly.
+- Empty, whitespace-only, duplicate and maximum-length task titles.
+- Very long notes and category names.
+- Invalid dates, past dates and far-future dates.
+- Custom recurrence intervals at minimum and maximum bounds.
+- Malformed, oversized, duplicate-ID and duplicate-title JSON backups.
+- Refreshing during normal use and while a cloud sync is pending.
+- Repeated sign-in/sign-out attempts and switching between accounts.
+- Narrow viewport navigation and repeated menu open/close.
+- Offline/reconnect behavior and concurrent edits from two devices.
+
+### Current limitations
+- This environment did not provide an interactive browser-control session for the live GitHub Pages site.
+- The web page could not be fetched through the available web preview, so no new live DOM, console, network, accessibility, or viewport measurements were captured.
+- Supabase dashboard settings, email sign-up, existing-user sign-in, database RLS behavior and two-device synchronization were not independently verified in this run.
+- No real-user task data was created, edited or deleted during this supplement.
+
+### Current QA conclusion
+**Deployment: PASS. Static source checks: PASS with optional-element observations. Previous 14 December browser test baseline: retained above. Full current-build E2E and live monkey testing: NOT YET VERIFIED.**
+
+Do not describe the current build as fully end-to-end tested until the outstanding browser and two-device checks have been run.

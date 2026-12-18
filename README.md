@@ -7,6 +7,7 @@ A responsive task manager with recurring tasks, priorities, custom lists, themes
 - Daily, weekday, weekly, monthly, yearly and custom recurring schedules.
 - Priorities, notes, due dates and custom lists.
 - Overview and Today show tasks due today, including tasks completed today; the Calendar view browses tasks by month.
+- Repeating routines show all habits, lifetime completion counts, and a seven-day activity tracker.
 - Repeating tasks can be completed once per due day. Duplicate task names are blocked.
 - Light and dark themes, JSON backups, and cloud sync across devices.
 

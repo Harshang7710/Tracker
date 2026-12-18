@@ -273,3 +273,15 @@ body.dark .profile-menu button:hover{background:#33415a}
 body.dark .profile-menu #profileSignOut{color:#e5a0a0}
 body.dark .calendar-cell:hover,body.dark .calendar-cell.is-selected{background:#303e58;color:#e0e8fa}
 body.dark .clear-filter,body.dark .text-button{color:#a9bced}
+.routine-list{max-height:360px;overflow-y:auto;padding-right:3px}
+.routine-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #f1f3f5}
+.routine-summary{min-width:0}
+.routine-item strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.routine-activity{display:grid;grid-template-columns:repeat(7,14px);gap:3px;align-items:center}
+.routine-day{display:grid;justify-items:center;gap:3px}
+.routine-day i{display:block;width:9px;height:9px;border-radius:50%;background:#e8ebf0}
+.routine-day.is-complete i{background:#6eaa89;box-shadow:0 0 0 2px #eaf4ee}
+.routine-day small{font-size:8px;color:#a1a6af}
+body.dark .routine-day i{background:#3a4657}
+body.dark .routine-day.is-complete i{background:#75b18f;box-shadow:0 0 0 2px #2c4239}
+@media(max-width:520px){.routine-list{max-height:300px}.routine-activity{grid-template-columns:repeat(7,12px);gap:2px}}

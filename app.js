@@ -53,6 +53,9 @@
       const interval=Number(item.interval);
       const recurrenceDay=Number(item.recurrenceDay);
       const createdAt=Number(item.createdAt);
+      const lastCompletedDate=isValidISODate(item.lastCompletedDate)?item.lastCompletedDate:null;
+      const completionHistory=Array.isArray(item.completionHistory)?item.completionHistory.filter(isValidISODate):[];
+      if(lastCompletedDate)completionHistory.push(lastCompletedDate);
       result.push({
         id,title:item.title.trim().slice(0,100),
         notes:typeof item.notes==="string"?item.notes.slice(0,500):"",
@@ -67,7 +70,8 @@
         createdAt:Number.isFinite(createdAt)&&createdAt>0?createdAt:Date.now(),
         completedAt:Number.isFinite(Number(item.completedAt))?Number(item.completedAt):null,
         completedOccurrences:Number.isFinite(Number(item.completedOccurrences))?Math.max(0,Math.floor(Number(item.completedOccurrences))):0,
-        lastCompletedDate:isValidISODate(item.lastCompletedDate)?item.lastCompletedDate:null
+        lastCompletedDate,
+        completionHistory:[...new Set(completionHistory)].sort().slice(-365)
       });
     }
     return result;
@@ -164,8 +168,21 @@
     $("doneFoot").textContent=done.length?"You're making progress":"A fresh start";
   };
   const renderRoutines = () => {
-    const list=tasks.filter(t=>!t.done&&t.repeat!=="none").sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,4);
-    $("routineList").innerHTML=list.length?list.map(t=>'<div class="routine-item"><span class="routine-bullet"></span><div><strong>'+esc(t.title)+'</strong><small>'+esc(repeatLabel(t))+' · Next '+formatDate(t.dueDate)+'</small></div></div>').join(""):'<div class="routine-empty">Your repeating tasks will show up here.</div>';
+    const list=tasks.filter(t=>t.repeat!=="none").sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+    $("routineList").innerHTML=list.length?list.map(t=>{
+      const activity=Array.from({length:7},(_,index)=>{
+        const date=new Date();date.setDate(date.getDate()-(6-index));
+        const iso=toISO(date),completed=t.completionHistory.includes(iso);
+        const label=date.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+        return {completed,label,weekday:date.toLocaleDateString(undefined,{weekday:"short"}).slice(0,1)};
+      });
+      const days=activity.map(day=>`<span class="routine-day ${day.completed?"is-complete":""}" title="${day.label}: ${day.completed?"completed":"no completion recorded"}"><i></i><small>${day.weekday}</small></span>`).join("");
+      const completedToday=t.lastCompletedDate===todayISO();
+      const nextLabel=completedToday?"Completed today · Next ":"Next ";
+      const count=t.completedOccurrences+" completion"+(t.completedOccurrences===1?"":"s");
+      const activityLabel=activity.map(day=>`${day.label}: ${day.completed?"completed":"no completion recorded"}`).join("; ");
+      return `<div class="routine-item"><div class="routine-summary"><strong title="${esc(t.title)}">${esc(t.title)}</strong><small>${esc(repeatLabel(t))} · ${count}<br>${nextLabel}${formatDate(t.dueDate)}</small></div><div class="routine-activity" role="img" aria-label="Recent activity for ${esc(t.title)} over the last 7 days: ${esc(activityLabel)}">${days}</div></div>`;
+    }).join(""):'<div class="routine-empty">Your repeating tasks will show up here.</div>';
   };
   const renderCategories = () => {
     if($("categoryList")) $("categoryList").innerHTML=categories.map((c,i)=>'<button class="nav-item category-item '+(currentView==="category"&&window.selectedCategory===c?"active":"")+'" data-category="'+esc(c)+'"><span class="category-dot '+["dot-lilac","dot-blue","dot-amber","dot-lilac","dot-blue"][i%5]+'"></span><span class="nav-text">'+esc(c)+'</span></button>').join("");
@@ -209,7 +226,7 @@
       const completedDate=todayISO();let next=nextDate(t),guard=0;
       while(next&&next<=completedDate&&guard++<5000)next=nextDate({...t,dueDate:next});
       if(!next){showToast("Could not calculate the next occurrence");return;}
-      t.done=true;t.completedAt=Date.now();t.lastCompletedDate=completedDate;t.dueDate=next;t.completedOccurrences=(t.completedOccurrences||0)+1;
+      t.done=true;t.completedAt=Date.now();t.lastCompletedDate=completedDate;t.completionHistory=[...new Set([...(t.completionHistory||[]),completedDate])].sort().slice(-365);t.dueDate=next;t.completedOccurrences=(t.completedOccurrences||0)+1;
       persist();render();showToast("Done for today — next occurrence "+formatDate(t.dueDate)+".");
     } else {t.done=!t.done;t.completedAt=t.done?Date.now():null;persist();render();showToast(t.done?"Task completed":"Task reopened");}
   };

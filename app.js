@@ -232,7 +232,7 @@
     const keepAnchor=existing&&existing.dueDate===dueDate&&existing.repeat===repeat&&Number.isInteger(Number(existing.recurrenceDay));
     const data={title,notes:$("taskNotes").value.trim(),dueDate,priority:$("taskPriority").value,category:$("taskCategory").value,repeat,interval:Number($("repeatEvery").value)||2,unit:$("repeatUnit").value,recurrenceDay:["monthly","yearly","custom"].includes(repeat)?(keepAnchor?Number(existing.recurrenceDay):Number(dueDate.slice(-2))):null};
     if(editingId){if(!existing){showToast("That task is no longer available");return;}const scheduleChanged=existing.dueDate!==dueDate||existing.repeat!==repeat;Object.assign(existing,data);if(scheduleChanged){existing.done=false;existing.lastCompletedDate=null;existing.completedAt=null;}showToast("Task updated");}
-    undefined
+    else{tasks.push({id:createId(),...data,done:false,createdAt:Date.now(),completedAt:null,completedOccurrences:0,lastCompletedDate:null});showToast("Task created");}
     persist();closeModal();render();
   });
   document.addEventListener("click",e=>{
